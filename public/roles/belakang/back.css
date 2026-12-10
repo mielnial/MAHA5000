@@ -1,0 +1,159 @@
+/* Gaya khusus pegawai belakang. */
+
+.stock-alert {
+    border: 1px solid #e7b4a9
+}
+
+.blink {
+    background: #c34b3c;
+    color: white;
+    animation: stockblink 1.25s ease-in-out infinite
+}
+
+.stock-alert .stock-emoji {
+    background: #f8e2dc
+}
+
+.stock-alert .low {
+    animation: stockblink 1.25s ease-in-out infinite
+}
+
+.stock-alert .pill {
+    background: #c34b3c;
+    color: white
+}
+
+@keyframes stockblink {
+    50% {
+        opacity: .45
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+
+    .blink,
+    .stock-alert .low {
+        animation: none
+    }
+}
+
+/* The back-office dashboard has two shortcuts; keep them compact on desktop too. */
+.back-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    margin-bottom: 16px
+}
+
+.back-actions + .panel {
+    margin-top: 18px
+}
+
+.stock-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))
+}
+
+.stock-item {
+    padding: 15px
+}
+
+.stock-top {
+    display: flex;
+    justify-content: space-between
+}
+
+.stock-emoji {
+    width: 36px;
+    height: 36px;
+    background: #eaf4ff;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 18px
+}
+
+.stock-emoji svg {
+    display: block;
+    width: 27px;
+    height: 27px
+}
+
+.stock-item h4 {
+    font: 700 12px Manrope;
+    margin: 12px 0 3px
+}
+
+.qty {
+    font: 700 20px Manrope;
+    letter-spacing: -.04em;
+    margin: 8px 0 2px
+}
+
+.low {
+    color: var(--red);
+    font-size: 9px;
+    font-weight: 700
+}
+
+.stock-action {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 13px;
+    font-size: 11px;
+    letter-spacing: .01em;
+    box-shadow: 0 3px 9px #092f7222;
+}
+
+.stock-action span {
+    font-size: 16px;
+    line-height: 1
+}
+
+.stock-action:hover {
+    background: var(--green2)
+}
+
+@media (max-width: 680px) {
+  .back-actions { grid-template-columns: 1fr; gap: 8px; }
+  .back-actions .quick, .back-actions .quick:last-child { display: grid; grid-template-columns: 38px minmax(0,1fr); grid-template-rows: auto auto; align-items: center; column-gap: 11px; min-height: 68px; padding: 11px 13px; }
+  .back-actions .quick .qi { grid-row: 1 / span 2; width: 36px; height: 36px; display: grid; place-items: center; margin: 0; border-radius: 10px; background: #dcecff; color: #0e4eb2; font-size: 20px; }
+  .back-actions .quick .qi svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .back-actions .quick strong { align-self: end; font-size: 12px; }
+  .back-actions .quick span { align-self: start; font-size: 10px; }
+}
+
+@media(max-width:980px) {
+.stock-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr))
+    }
+}
+
+@media(max-width:680px) {
+.stock-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr))
+    }
+}
+
+/* Ikon aksi khusus staf bagian belakang. */
+.back-actions .quick .qi {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    margin: 0 0 10px;
+    border-radius: 11px;
+    background: #dcecff;
+    color: #0e4eb2;
+    font-size: 20px;
+    flex: 0 0 auto
+}
+
+.back-actions .quick .qi svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
