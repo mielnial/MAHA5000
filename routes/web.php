@@ -1,11 +1,13 @@
 <?php
-use App\Http\Middleware\EnsureRole;
-use App\Http\Middleware\EnsureWorkArea;
+
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\OperasionalController;
 use App\Http\Controllers\OwnerDashboardController;
+use App\Http\Controllers\PesananController;
 use App\Http\Controllers\StokController;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureWorkArea;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +65,18 @@ Route::prefix('depan')
     ->group(function (): void {
         Route::view('/pesanan', 'larisma')->name('orders');
         Route::view('/kasir', 'larisma')->name('cashier');
+
+        Route::get('/pesanan/data', [PesananController::class, 'data'])
+            ->name('pesanan.data');
+
+        Route::post('/pesanan', [PesananController::class, 'store'])
+            ->name('pesanan.store');
+
+        Route::patch('/pesanan/{id}/pembayaran', [PesananController::class, 'updatePayment'])
+            ->name('pesanan.pembayaran');
+
+        Route::patch('/pesanan/{id}/status', [PesananController::class, 'updateStatus'])
+            ->name('pesanan.status');
     });
 
 Route::get('/owner', [\App\Http\Controllers\OwnerDashboardController::class, 'index'])

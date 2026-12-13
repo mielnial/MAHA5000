@@ -7,7 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Larisma Laundry — Ruang Kerja</title>
   <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-prototype-sync-3">
-  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=12">
+  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=13">
   <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=8">
   <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=6">
   @php
@@ -74,7 +74,7 @@
 <body>
   <main id="app"></main>
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="{{ asset('roles/depan/front.js') }}?v=12"></script>
+  <script src="{{ asset('roles/depan/front.js') }}?v=13"></script>
   <script src="{{ asset('roles/belakang/back.js') }}?v=12"></script>
   <script src="{{ asset('roles/owner/owner.js') }}?v=6"></script>
   <script src="{{ asset('app.js') }}?v=larisma-prototype-sync-8"></script>
