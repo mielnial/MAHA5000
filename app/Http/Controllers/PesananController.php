@@ -145,9 +145,8 @@ class PesananController extends Controller
             $orderId = $this->generateOrderId();
 
             $userNote = trim((string) ($validated['catatan'] ?? ''));
-            $storedNote = $this->encodeNote($userNote, [
-                'paid' => $paid,
-            ]);
+            $meta = $paymentStatus === 'DP' ? ['paid' => $paid] : [];
+            $storedNote = $this->encodeNote($userNote, $meta);
 
             /** @var Pesanan $order */
             $order = Pesanan::query()->create([
@@ -163,8 +162,11 @@ class PesananController extends Controller
                 'total' => $total,
             ]);
 
+            $nextDetailId = ((int) DetailPesanan::query()->lockForUpdate()->max('id_detail')) + 1;
+
             foreach ($resolvedItems as $item) {
                 DetailPesanan::query()->create([
+                    'id_detail' => $nextDetailId++,
                     'id_pesanan' => $orderId,
                     'id_kategori' => $item['categoryId'],
                     'jumlah' => $item['qty'],
@@ -225,7 +227,11 @@ class PesananController extends Controller
         $paymentStatus = $this->resolvePaymentStatus($method, $paid, $total);
 
         [$userNote, $meta] = $this->decodeNote($order->catatan);
-        $meta['paid'] = $paid;
+        if ($paymentStatus === 'DP') {
+            $meta['paid'] = $paid;
+        } else {
+            unset($meta['paid']);
+        }
 
         $order->metode_bayar = $method;
         $order->status_pembayaran = $paymentStatus;
@@ -408,8 +414,12 @@ class PesananController extends Controller
     /**
      * @param  array<string, mixed>  $meta
      */
-    private function encodeNote(string $userNote, array $meta): string
+    private function encodeNote(string $userNote, array $meta): ?string
     {
+        if ($meta === []) {
+            return $userNote !== '' ? $userNote : null;
+        }
+
         $encodedMeta = json_encode($meta, JSON_UNESCAPED_UNICODE);
 
         return $userNote.self::META_MARKER.($encodedMeta ?: '{}');

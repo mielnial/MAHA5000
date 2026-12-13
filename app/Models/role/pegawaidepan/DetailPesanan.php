@@ -11,13 +11,14 @@ class DetailPesanan extends Model
 
     protected $primaryKey = 'id_detail';
 
-    public $incrementing = true;
+    public $incrementing = false;
 
     protected $keyType = 'int';
 
     public $timestamps = false;
 
     protected $fillable = [
+        'id_detail',
         'id_pesanan',
         'id_kategori',
         'jumlah',
@@ -33,6 +34,11 @@ class DetailPesanan extends Model
             'tarif_saat_pesan' => 'decimal:2',
             'subtotal' => 'decimal:2',
         ];
+    }
+
+    public function setRawAttributes(array $attributes, $sync = false)
+    {
+        return parent::setRawAttributes(array_change_key_case($attributes, CASE_LOWER), $sync);
     }
 
     public function pesanan(): BelongsTo

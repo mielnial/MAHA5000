@@ -79,17 +79,102 @@ function frontPaymentSelect(o) {
 
 function frontEmployeeOrderRows(arr) {
   return arr.length
-    ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td>' + frontPaymentSelect(o) + '</td><td><button class="text-btn" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
-    : '<tr><td colspan="6"><div class="empty">Belum ada pesanan.</div></td></tr>';
+    ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td>' + frontPaymentSelect(o) + '</td><td><div class="front-row-actions"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></div></td></tr>').join('')
+    : '<tr><td colspan="6"><div class="empty">Tidak ada pesanan yang cocok dengan filter.</div></td></tr>';
+}
+
+function getFilteredFrontOrders() {
+  const f = state.filter || 'Semua';
+  const q = String(state.frontSearch || '').trim().toLowerCase();
+  const dateFrom = String(state.frontDateFrom || '').trim();
+  const dateTo = String(state.frontDateTo || '').trim();
+  return state.frontOrders.filter(o => {
+    const orderDate = String(o.dateISO || '');
+    const matchStatus = f === 'Semua' || o.status === f || (f === 'Belum Lunas' && Number(o.paid || 0) < Number(o.total || 0));
+    const matchFrom = !dateFrom || (orderDate && orderDate >= dateFrom);
+    const matchTo = !dateTo || (orderDate && orderDate <= dateTo);
+    const matchQuery = !q ||
+      String(o.name || '').toLowerCase().includes(q) ||
+      String(o.id || '').toLowerCase().includes(q) ||
+      String(o.phone || '').toLowerCase().includes(q);
+    return matchStatus && matchFrom && matchTo && matchQuery;
+  });
+}
+
+function openFrontOrderDetail(o) {
+  const items = orderItems(o);
+  const total = Number(o.total || 0);
+  const paid = Number(o.paid || 0);
+  const remaining = Math.max(0, total - paid);
+  const payLabel = o.paymentStatus || (paid >= total ? 'Lunas' : paid > 0 ? 'DP' : 'Belum lunas');
+  const payClass = paid >= total ? 'ready' : 'unpaid';
+  modal('Detail pesanan · ' + esc(o.id), `
+    <div class="order-detail">
+      <div class="order-detail-grid">
+        <div class="order-detail-box">
+          <div class="tiny muted">Pelanggan</div>
+          <strong>${esc(o.name)}</strong>
+          <div class="tiny muted">${o.customerId ? esc(o.customerId) + ' · ' : ''}${o.phone ? esc(o.phone) : 'Tanpa no. HP'}</div>
+        </div>
+        <div class="order-detail-box">
+          <div class="tiny muted">Masuk & Petugas</div>
+          <strong>${esc(o.date || o.dateISO || '-')}</strong>
+          <div class="tiny muted">${o.employeeName ? 'Dicatat oleh ' + esc(o.employeeName) : 'Pegawai depan'}</div>
+        </div>
+        <div class="order-detail-box">
+          <div class="tiny muted">Status Cucian</div>
+          <div style="margin-top:4px">${orderStatusCell(o)}</div>
+        </div>
+        <div class="order-detail-box">
+          <div class="tiny muted">Pembayaran</div>
+          <div class="order-detail-pay"><span class="status ${payClass}">${esc(payLabel)}</span><span class="tiny muted">${esc(o.method || 'Belum bayar')}</span></div>
+        </div>
+      </div>
+
+      <div class="order-detail-section">
+        <h4>Rincian layanan</h4>
+        <div class="table-wrap">
+          <table class="table order-detail-table">
+            <thead><tr><th>Layanan</th><th>Jumlah</th><th>Tarif</th><th>Subtotal</th></tr></thead>
+            <tbody>
+              ${items.map(i => '<tr><td>' + esc(i.service) + '</td><td>' + esc(qtyText(i)) + '</td><td>' + fmt(i.rate) + '/' + esc(i.unit) + '</td><td><strong>' + fmt(i.subtotal) + '</strong></td></tr>').join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="order-detail-summary">
+        <div class="order-detail-line"><span>Total tagihan</span><strong>${fmt(total)}</strong></div>
+        <div class="order-detail-line"><span>Sudah dibayar</span><span>${fmt(paid)}</span></div>
+        <div class="order-detail-line"><span>Sisa tagihan</span><strong class="${remaining > 0 ? 'low' : ''}">${fmt(remaining)}</strong></div>
+      </div>
+
+      <div class="order-detail-note">
+        <span class="tiny muted">Catatan pesanan</span>
+        <p>${o.note ? esc(o.note) : '<span class="muted">Tidak ada catatan.</span>'}</p>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn primary" id="detailOpenReceipt">Lihat / Cetak Nota</button>
+      </div>
+    </div>
+  `);
+  const receiptBtn = document.querySelector('#detailOpenReceipt');
+  if (receiptBtn) receiptBtn.onclick = () => modal('Nota pesanan', receipt(o));
+  document.querySelector('.modal')?.classList.add('order-detail-modal');
 }
 
 function frontOrders() {
   let f = state.filter || 'Semua',
-    arr = state.frontOrders.filter(o => f === 'Semua' || o.status === f || (f === 'Belum Lunas' && Number(o.paid || 0) < Number(o.total || 0)));
-  return header('Daftar pesanan', 'Cari nama, nomor nota, atau cek posisi setiap cucian.', '<button class="btn primary" data-view="cashier">＋ Pesanan baru</button>') +
-    '<article class="card panel"><div class="toolbar"><div class="search"><input id="searchOrder" placeholder="Cari pelanggan, no. HP, atau nomor nota..."></div><div class="tabs">' +
+    q = state.frontSearch || '',
+    dateFrom = state.frontDateFrom || '',
+    dateTo = state.frontDateTo || '',
+    hasRange = Boolean(dateFrom || dateTo),
+    arr = getFilteredFrontOrders();
+  return header('Daftar pesanan', 'Cari nama, no. HP, nomor nota, atau filter berdasarkan rentang tanggal dan status.', '<button class="btn primary" data-view="cashier">＋ Pesanan baru</button>') +
+    '<article class="card panel"><div class="toolbar front-toolbar"><div class="search"><input id="searchOrder" value="' + esc(q) + '" placeholder="Cari pelanggan, no. HP, atau nomor nota..."></div><div class="front-date-filter"><label class="tiny muted" for="filterDateFrom">Dari</label><input type="date" id="filterDateFrom" value="' + esc(dateFrom) + '" aria-label="Tanggal mulai"><label class="tiny muted" for="filterDateTo">s/d</label><input type="date" id="filterDateTo" value="' + esc(dateTo) + '" aria-label="Tanggal akhir">' + (hasRange ? '<button type="button" class="text-btn" id="clearFilterDate">Reset</button>' : '') + '</div><div class="tabs">' +
     ['Semua', 'Baru Masuk', 'Diproses', 'Siap Diambil', 'Sudah Diambil', 'Belum Lunas'].map(x => '<button type="button" class="' + (f === x ? 'active' : '') + '" data-filter="' + x + '">' + x + '</button>').join('') +
-    '</div></div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID nota</th><th>Layanan</th><th>Total</th><th>Status cucian</th><th>Pembayaran</th><th>Nota</th></tr></thead><tbody id="orderBody">' +
+    '</div></div><div class="front-order-count tiny muted" id="frontOrderCount">Menampilkan ' + arr.length + ' dari ' + state.frontOrders.length + ' pesanan</div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID nota</th><th>Layanan</th><th>Total</th><th>Status cucian</th><th>Pembayaran</th><th>Aksi</th></tr></thead><tbody id="orderBody">' +
     frontEmployeeOrderRows(arr) +
     '</tbody></table></div></article>';
 }
@@ -154,16 +239,25 @@ function frontBind() {
     render();
   });
 
+  const viewRoot = document.querySelector('#view');
+  if (viewRoot) {
+    viewRoot.addEventListener('click', e => {
+      let detailBtn = e.target.closest('[data-detail]');
+      if (detailBtn) {
+        let order = state.frontOrders.find(item => String(item.id) === detailBtn.dataset.detail);
+        if (order) openFrontOrderDetail(order);
+        return;
+      }
+      let receiptBtn = e.target.closest('[data-receipt]');
+      if (receiptBtn) {
+        let order = state.frontOrders.find(item => String(item.id) === receiptBtn.dataset.receipt);
+        if (order) modal('Nota pesanan', receipt(order));
+      }
+    });
+  }
+
   let orderBody = document.querySelector('#orderBody');
   if (orderBody) {
-    orderBody.addEventListener('click', e => {
-      let button = e.target.closest('[data-receipt]');
-      if (!button) return;
-      let order = state.frontOrders.find(item => String(item.id) === button.dataset.receipt);
-      if (!order) return;
-      modal('Nota pesanan', receipt(order));
-    });
-
     orderBody.addEventListener('change', async e => {
       let control = e.target.closest('[data-payment-id]');
       if (!control) return;
@@ -192,19 +286,54 @@ function frontBind() {
     });
   }
 
+  const repaintOrderList = () => {
+    const arr = getFilteredFrontOrders();
+    const tbody = document.querySelector('#orderBody');
+    if (tbody) tbody.innerHTML = frontEmployeeOrderRows(arr);
+    const countEl = document.querySelector('#frontOrderCount');
+    if (countEl) countEl.textContent = 'Menampilkan ' + arr.length + ' dari ' + state.frontOrders.length + ' pesanan';
+    prepareResponsiveTables(document.querySelector('#view'));
+  };
+
   let search = document.querySelector('#searchOrder');
   if (search) {
     search.oninput = () => {
-      let q = search.value.trim().toLowerCase(),
-        f = state.filter,
-        arr = state.frontOrders.filter(o =>
-          (f === 'Semua' || o.status === f || (f === 'Belum Lunas' && Number(o.paid || 0) < Number(o.total || 0))) &&
-          (String(o.name || '').toLowerCase().includes(q) ||
-            String(o.id || '').toLowerCase().includes(q) ||
-            String(o.phone || '').toLowerCase().includes(q))
-        );
-      document.querySelector('#orderBody').innerHTML = frontEmployeeOrderRows(arr);
-      prepareResponsiveTables(document.querySelector('#view'));
+      state.frontSearch = search.value;
+      repaintOrderList();
+    };
+  }
+
+  let filterDateFrom = document.querySelector('#filterDateFrom');
+  if (filterDateFrom) {
+    filterDateFrom.onchange = () => {
+      state.frontDateFrom = filterDateFrom.value;
+      if (state.frontDateTo && state.frontDateFrom && state.frontDateFrom > state.frontDateTo) {
+        state.frontDateTo = state.frontDateFrom;
+      }
+      save();
+      render();
+    };
+  }
+
+  let filterDateTo = document.querySelector('#filterDateTo');
+  if (filterDateTo) {
+    filterDateTo.onchange = () => {
+      state.frontDateTo = filterDateTo.value;
+      if (state.frontDateFrom && state.frontDateTo && state.frontDateTo < state.frontDateFrom) {
+        state.frontDateFrom = state.frontDateTo;
+      }
+      save();
+      render();
+    };
+  }
+
+  let clearFilterDate = document.querySelector('#clearFilterDate');
+  if (clearFilterDate) {
+    clearFilterDate.onclick = () => {
+      state.frontDateFrom = '';
+      state.frontDateTo = '';
+      save();
+      render();
     };
   }
 

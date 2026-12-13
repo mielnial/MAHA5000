@@ -594,3 +594,131 @@
   .banner-art::after { right: 9px; bottom: 12px; font-size: 7px; }
 }
 
+/* Filter tanggal, aksi baris, dan modal detail pesanan pegawai depan */
+.front-toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.front-date-filter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.front-date-filter input[type="date"] {
+  padding: 8px 10px;
+  border: 1px solid #d7e4f3;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b397f;
+  font: 600 12px Manrope, sans-serif;
+}
+
+.front-order-count {
+  margin: -4px 0 10px;
+}
+
+.front-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal.order-detail-modal {
+  width: min(640px, 94vw);
+  max-width: 94vw;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.order-detail,
+.order-detail * {
+  box-sizing: border-box;
+}
+
+.order-detail {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.order-detail-box {
+  padding: 10px 12px;
+  border: 1px solid #e1ebf7;
+  border-radius: 10px;
+  background: #f8fbff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-detail-section {
+  min-width: 0;
+}
+
+.order-detail-section .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.order-detail-table {
+  width: 100%;
+  min-width: 0 !important;
+}
+
+.order-detail-pay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.order-detail-section h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #092f72;
+}
+
+.order-detail-summary {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f5f9ff;
+  border: 1px solid #dce8f6;
+}
+
+.order-detail-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.order-detail-note {
+  padding: 10px 12px;
+  border: 1px dashed #c8d9ee;
+  border-radius: 10px;
+}
+
+.order-detail-note p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 680px) {
+  .order-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
