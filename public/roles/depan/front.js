@@ -1,19 +1,118 @@
 // Tampilan dan aturan layar staf bagian depan. Shared state/helpers berada di app.js.
-function frontHome() { let count = status => state.frontOrders.filter(o => o.status === status).length; return header('Hari ini, lebih tertata', 'Terima pesanan, catat pembayaran, dan siapkan nota pelanggan.', '<span class="pill"><i class="dot"></i> Staf depan</span>') + '<section class="banner"><div class="banner-copy"><div class="eyebrow">Larisma · Sarijadi</div><h2>Kerja rapi,<br>cucian bahagia.</h2><p>Pesanan dan catatan hari ini ada di satu tempat.</p><button class="btn white-btn" data-view="cashier">＋ Catat pesanan</button></div><div class="banner-art"><div class="washer" data-washer-toggle role="button" tabindex="0" aria-pressed="false" aria-label="Ketuk untuk memutar cucian"><div class="washer-controls"><span class="washer-screen">40°</span><i class="washer-dial"></i></div><div class="washer-door"><div class="washer-glass"><div class="washer-load"><i class="garment garment-blue"></i><i class="garment garment-cream"></i><i class="garment garment-gold"></i></div><i class="wash-bubble bubble-one"></i><i class="wash-bubble bubble-two"></i><i class="wash-bubble bubble-three"></i></div></div><div class="washer-base"></div></div><span class="art-tag">LARISMA / SARIJADI</span></div></section><div class="grid stats">' + stat('Pesanan hari ini', state.frontOrders.length, '▤', 'Catatan pesanan masuk') + stat('Sedang diproses', count('Diproses'), '◌', 'Pakaian sedang dikerjakan', 'gold') + stat('Siap diambil', count('Siap Diambil'), '✓', 'Menunggu pelanggan') + stat('Belum lunas', state.frontOrders.filter(o => o.paid < o.total).length, 'Rp', 'Periksa sebelum diserahkan', 'red') + '</div>' + ordersPanel(state.frontOrders.slice(0, 4)) }
-function frontPaymentSelect(o) { let current = o.method || ((Number(o.paid || 0) < Number(o.total || 0)) ? 'Belum bayar' : 'Tunai'); return '<select class="select payment-select" data-payment-id="' + esc(o.id) + '" aria-label="Status pembayaran ' + esc(o.name) + '"><option value="Tunai" ' + (current === 'Tunai' ? 'selected' : '') + '>Lunas · Tunai</option><option value="QRIS" ' + (current === 'QRIS' ? 'selected' : '') + '>Lunas · QRIS</option><option value="Transfer" ' + (current === 'Transfer' ? 'selected' : '') + '>Lunas · Transfer</option><option value="Belum bayar" ' + (current === 'Belum bayar' ? 'selected' : '') + '>Belum dibayar</option></select>' }
-function frontEmployeeOrderRows(arr) { return arr.length ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td>' + frontPaymentSelect(o) + '</td><td><button class="text-btn" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('') : '<tr><td colspan="6"><div class="empty">Belum ada pesanan.</div></td></tr>' }
-function frontOrders() { let f = state.filter || 'Semua', arr = state.frontOrders.filter(o => f === 'Semua' || o.status === f || (f === 'Belum Lunas' && o.paid < o.total)); return header('Daftar pesanan', 'Cari nama, nomor nota, atau cek posisi setiap cucian.', '<button class="btn primary" data-view="cashier">＋ Pesanan baru</button>') + '<article class="card panel"><div class="toolbar"><div class="search"><input id="searchOrder" placeholder="Cari pelanggan atau nomor nota..."></div><div class="tabs">' + ['Semua', 'Baru Masuk', 'Diproses', 'Siap Diambil', 'Sudah Diambil', 'Belum Lunas'].map(x => '<button type="button" class="' + (f === x ? 'active' : '') + '" data-filter="' + x + '">' + x + '</button>').join('') + '</div></div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID nota</th><th>Layanan</th><th>Total</th><th>Status cucian</th><th>Pembayaran</th><th>Nota</th></tr></thead><tbody id="orderBody">' + frontEmployeeOrderRows(arr) + '</tbody></table></div></article>' }
+let frontApiLoaded = false;
+let frontApiLoading = false;
+let frontEmployeeId = null;
+let frontCategories = [];
+let frontCustomers = [];
+
+function frontCatalog() {
+  return frontCategories.length ? frontCategories : SERVICES;
+}
+
+async function loadFrontDataFromLaravel() {
+  const response = await fetch('/depan/pesanan/data', {
+    headers: { Accept: 'application/json' },
+    credentials: 'same-origin',
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Gagal memuat data pesanan dari database.');
+  frontCategories = Array.isArray(data.categories) ? data.categories : [];
+  frontCustomers = Array.isArray(data.customers) ? data.customers : [];
+  state.frontOrders = Array.isArray(data.orders) ? data.orders : [];
+  frontEmployeeId = data.employeeId ?? null;
+  save();
+}
+
+async function requestFrontApi(url, method, payload) {
+  const token = document.querySelector('meta[name=csrf-token]')?.content;
+  const response = await fetch(url, {
+    method,
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': token || '',
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const validation = data.errors ? Object.values(data.errors).flat().join(' ') : '';
+    throw new Error(validation || data.message || 'Permintaan gagal diproses.');
+  }
+  return data;
+}
+
+async function frontAfterRender() {
+  if (!state.user || state.user.role !== 'front') {
+    frontApiLoaded = false;
+    return;
+  }
+  if (frontApiLoaded || frontApiLoading) return;
+  frontApiLoading = true;
+  try {
+    await loadFrontDataFromLaravel();
+    frontApiLoaded = true;
+    render();
+  } catch (error) {
+    notify(error.message || 'Gagal menyambungkan data pegawai depan ke database.');
+  } finally {
+    frontApiLoading = false;
+  }
+}
+
+function frontHome() {
+  let count = status => state.frontOrders.filter(o => o.status === status).length;
+  return header('Hari ini, lebih tertata', 'Terima pesanan, catat pembayaran, dan siapkan nota pelanggan.', '<span class="pill"><i class="dot"></i> Staf depan</span>') +
+    '<section class="banner"><div class="banner-copy"><div class="eyebrow">Larisma · Sarijadi</div><h2>Kerja rapi,<br>cucian bahagia.</h2><p>Pesanan dan catatan hari ini ada di satu tempat.</p><button class="btn white-btn" data-view="cashier">＋ Catat pesanan</button></div><div class="banner-art"><div class="washer" data-washer-toggle role="button" tabindex="0" aria-pressed="false" aria-label="Ketuk untuk memutar cucian"><div class="washer-controls"><span class="washer-screen">40°</span><i class="washer-dial"></i></div><div class="washer-door"><div class="washer-glass"><div class="washer-load"><i class="garment garment-blue"></i><i class="garment garment-cream"></i><i class="garment garment-gold"></i></div><i class="wash-bubble bubble-one"></i><i class="wash-bubble bubble-two"></i><i class="wash-bubble bubble-three"></i></div></div><div class="washer-base"></div></div><span class="art-tag">LARISMA / SARIJADI</span></div></section><div class="grid stats">' +
+    stat('Pesanan hari ini', state.frontOrders.length, '▤', 'Catatan pesanan masuk') +
+    stat('Sedang diproses', count('Diproses'), '◌', 'Pakaian sedang dikerjakan', 'gold') +
+    stat('Siap diambil', count('Siap Diambil'), '✓', 'Menunggu pelanggan') +
+    stat('Belum lunas', state.frontOrders.filter(o => Number(o.paid || 0) < Number(o.total || 0)).length, 'Rp', 'Periksa sebelum diserahkan', 'red') +
+    '</div>' + ordersPanel(state.frontOrders.slice(0, 4));
+}
+
+function frontPaymentSelect(o) {
+  let current = o.method || ((Number(o.paid || 0) < Number(o.total || 0)) ? 'Belum bayar' : 'Tunai');
+  return '<select class="select payment-select" data-payment-id="' + esc(o.id) + '" aria-label="Status pembayaran ' + esc(o.name) + '"><option value="Tunai" ' + (current === 'Tunai' ? 'selected' : '') + '>Lunas · Tunai</option><option value="QRIS" ' + (current === 'QRIS' ? 'selected' : '') + '>Lunas · QRIS</option><option value="Transfer" ' + (current === 'Transfer' ? 'selected' : '') + '>Lunas · Transfer</option><option value="Belum bayar" ' + (current === 'Belum bayar' ? 'selected' : '') + '>Belum dibayar</option></select>';
+}
+
+function frontEmployeeOrderRows(arr) {
+  return arr.length
+    ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td>' + frontPaymentSelect(o) + '</td><td><button class="text-btn" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
+    : '<tr><td colspan="6"><div class="empty">Belum ada pesanan.</div></td></tr>';
+}
+
+function frontOrders() {
+  let f = state.filter || 'Semua',
+    arr = state.frontOrders.filter(o => f === 'Semua' || o.status === f || (f === 'Belum Lunas' && Number(o.paid || 0) < Number(o.total || 0)));
+  return header('Daftar pesanan', 'Cari nama, nomor nota, atau cek posisi setiap cucian.', '<button class="btn primary" data-view="cashier">＋ Pesanan baru</button>') +
+    '<article class="card panel"><div class="toolbar"><div class="search"><input id="searchOrder" placeholder="Cari pelanggan, no. HP, atau nomor nota..."></div><div class="tabs">' +
+    ['Semua', 'Baru Masuk', 'Diproses', 'Siap Diambil', 'Sudah Diambil', 'Belum Lunas'].map(x => '<button type="button" class="' + (f === x ? 'active' : '') + '" data-filter="' + x + '">' + x + '</button>').join('') +
+    '</div></div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID nota</th><th>Layanan</th><th>Total</th><th>Status cucian</th><th>Pembayaran</th><th>Nota</th></tr></thead><tbody id="orderBody">' +
+    frontEmployeeOrderRows(arr) +
+    '</tbody></table></div></article>';
+}
+
+function frontCustomerDatalistOptions() {
+  return frontCustomers.map(c => {
+    const label = c.phone ? c.name + ' · ' + c.phone : c.name;
+    return '<option value="' + esc(c.name) + '" label="' + esc(label) + '"></option>';
+  }).join('');
+}
+
 function frontCashier() {
   return header('Kasir · pesanan baru', 'Catat pesanan pelanggan. Total dihitung otomatis sebelum nota dibuat.', '<span class="pill"><i class="dot"></i> Mode Kasir</span>') + `
     <div class="split cashier-layout">
       <article class="card panel cashier-panel">
         <div class="panel-head cashier-panel-head"><div><h3>Pesanan baru</h3><p>Isi detail cucian dan pembayaran pelanggan.</p></div><span class="pill">Nota digital</span></div>
         <form id="orderForm" class="cashier-form">
+          <input type="hidden" name="customer_id" id="customerIdInput" value="">
           <section class="cashier-section">
-            <div class="cashier-section-heading"><span>1</span><div><h4>Data pelanggan</h4><p>Siapa yang menitipkan cucian?</p></div></div>
+            <div class="cashier-section-heading"><span>1</span><div><h4>Data pelanggan</h4><p>Pilih pelanggan terdaftar atau ketik nama pelanggan baru.</p></div></div>
             <div class="form-grid">
-              <div class="field"><label>Nama pelanggan</label><input name="name" required placeholder="Nama pelanggan"></div>
-              <div class="field"><label>No. telepon <span class="muted">opsional</span></label><input name="phone" inputmode="tel" placeholder="08xx xxxx xxxx"></div>
+              <div class="field"><label>Nama pelanggan</label><input name="name" id="customerNameInput" list="frontCustomerList" required placeholder="Nama pelanggan" autocomplete="off"><datalist id="frontCustomerList">${frontCustomerDatalistOptions()}</datalist><small class="tiny muted" id="customerMatchHint"></small></div>
+              <div class="field"><label>No. telepon <span class="muted">opsional</span></label><input name="phone" id="customerPhoneInput" inputmode="tel" placeholder="08xx xxxx xxxx"></div>
             </div>
           </section>
           <section class="cashier-section">
@@ -26,13 +125,14 @@ function frontCashier() {
             <div class="field"><label>Metode pembayaran</label><select name="payment"><option value="Tunai">Lunas · Tunai</option><option value="QRIS">Lunas · QRIS</option><option value="Transfer">Lunas · Transfer</option><option value="Belum bayar">Belum dibayar</option></select></div>
             <div class="field cashier-note"><label>Catatan pesanan <span class="muted">opsional</span></label><input name="note" placeholder="Contoh: pisahkan pakaian putih"></div>
           </section>
-          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp24.000</strong></div><span class="order-total-hint">Subtotal tiap item dijumlahkan otomatis.</span></div>
-          <div class="form-actions order-actions"><button type="submit" class="btn primary cashier-submit">Simpan pesanan & buat nota</button><button type="reset" class="btn danger cashier-reset" id="clearOrder">Kosongkan form</button></div>
+          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp14.000</strong></div><span class="order-total-hint">Subtotal tiap item dijumlahkan otomatis.</span></div>
+          <div class="form-actions order-actions"><button type="submit" class="btn primary cashier-submit" id="orderSubmitBtn">Simpan pesanan & buat nota</button><button type="reset" class="btn danger cashier-reset" id="clearOrder">Kosongkan form</button></div>
         </form>
       </article>
       <article class="card panel cashier-receipt-panel"><div class="panel-head"><div><h3>Pratinjau nota</h3><p>Nota digital setelah pesanan disimpan.</p></div></div><div id="receiptPreview"><div class="empty">Nota akan muncul setelah pesanan disimpan.</div></div></article>
-    </div>`
+    </div>`;
 }
+
 function frontBind() {
   const washerControl = document.querySelector('[data-washer-toggle]');
   if (washerControl) {
@@ -47,30 +147,306 @@ function frontBind() {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleWasher(); }
     });
   }
-  document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => { state.filter = button.dataset.filter; save(); render() }); let orderBody = document.querySelector('#orderBody'); if (orderBody) orderBody.addEventListener('click', e => { let button = e.target.closest('[data-receipt]'); if (!button) return; let order = state.frontOrders.find(item => String(item.id) === button.dataset.receipt); if (!order) return; modal('Nota pesanan', receipt(order)); }); if (orderBody) orderBody.addEventListener('change', e => { let control = e.target.closest('[data-payment-id]'); if (!control) return; let o = state.frontOrders.find(x => x.id === control.dataset.paymentId); if (!o) return; o.method = control.value; o.paid = control.value === 'Belum bayar' ? 0 : Number(o.total || 0); save(); render(); notify('Status pembayaran diperbarui.') }); let search = document.querySelector('#searchOrder'); if (search) search.oninput = () => { let q = search.value.toLowerCase(), f = state.filter, arr = state.frontOrders.filter(o => (f === 'Semua' || o.status === f || (f === 'Belum Lunas' && o.paid < o.total)) && (o.name.toLowerCase().includes(q) || o.id.toLowerCase().includes(q))); document.querySelector('#orderBody').innerHTML = frontEmployeeOrderRows(arr); prepareResponsiveTables(document.querySelector('#view')) };
-  let form = document.querySelector('#orderForm'); if (form) { const first = () => ({ service: SERVICES[0].name, qty: String(MIN_KG) }), svc = n => SERVICES.find(x => x.name === n) || SERVICES[0], sub = r => Math.round(Number(r.qty || 0) * svc(r.service).rate); let rows = [first()]; const box = document.querySelector('#itemRows'), upd = () => { rows.forEach((r, i) => { let el = document.querySelector('#sub' + i); if (el) { let amount = fmt(sub(r)), digits = amount.replace(/\D/g, '').length; el.textContent = amount; el.style.fontSize = Math.max(10, 16 - Math.max(0, digits - 5) * 0.8) + 'px' } }); document.querySelector('#calc').textContent = fmt(rows.reduce((n, r) => n + sub(r), 0)) }, draw = () => { box.innerHTML = rows.map((r, i) => { let service = svc(r.service), u = service.unit, kg = u === 'kg'; return '<div class="item-row"><button type="button" class="item-service-choice" data-change-service="' + i + '" aria-label="Pilih layanan untuk item ' + (i + 1) + '"><span class="service-choice-icon" aria-hidden="true">' + serviceArtwork(service) + '</span><span class="service-choice-copy"><strong>' + esc(service.name) + '</strong><small>' + fmt(service.rate) + ' / ' + u + '</small></span><span class="service-choice-arrow" aria-hidden="true">⌄</span></button><div class="item-qty"><input type="number" class="item-qty-input" data-i="' + i + '" min="' + (kg ? MIN_KG : '1') + '" step="' + (kg ? '.1' : '1') + '" value="' + esc(r.qty) + '" placeholder="Jumlah" aria-label="Jumlah item ' + (i + 1) + '"><span>' + u + '</span></div><strong class="item-sub" id="sub' + i + '">' + fmt(sub(r)) + '</strong><button type="button" class="item-del" data-del="' + i + '" aria-label="Hapus item ' + (i + 1) + '"' + (rows.length < 2 ? ' disabled' : '') + '>×</button></div>' }).join(''); upd() }; const openServicePicker = index => { let activeGroup = 'Kiloan', query = ''; modal('Pilih layanan laundry', '<div class="service-picker"><p class="service-picker-intro">Pilih layanan untuk item ' + (index + 1) + '. Harga dan satuan akan terisi otomatis.</p><div class="service-picker-search"><span aria-hidden="true">⌕</span><input id="serviceSearch" type="search" placeholder="Cari layanan, misalnya setrika atau selimut" aria-label="Cari layanan"></div><div class="service-picker-tabs" role="group" aria-label="Kategori layanan"><button type="button" class="active" data-service-group="Kiloan"><span class="service-group-icon" aria-hidden="true">' + serviceGroupArtwork('Kiloan') + '</span>Kiloan</button><button type="button" data-service-group="Satuan"><span class="service-group-icon" aria-hidden="true">' + serviceGroupArtwork('Satuan') + '</span>Satuan</button></div><div class="service-picker-grid" id="servicePickerGrid"></div></div>'); document.querySelector('.modal').classList.add('service-picker-modal'); let grid = document.querySelector('#servicePickerGrid'), search = document.querySelector('#serviceSearch'), paint = () => { let list = SERVICES.map((item, serviceIndex) => ({ item, serviceIndex })).filter(x => x.item.group === activeGroup && x.item.name.toLowerCase().includes(query)); grid.innerHTML = list.length ? list.map(({ item, serviceIndex }) => '<button type="button" class="service-option' + (item.name === rows[index].service ? ' selected' : '') + '" data-pick-service="' + serviceIndex + '" aria-pressed="' + (item.name === rows[index].service) + '"><span class="service-option-icon" aria-hidden="true">' + serviceArtwork(item) + '</span><span class="service-option-copy"><strong>' + esc(item.name) + '</strong><small>' + (item.group === 'Kiloan' ? 'Laundry Kiloan' : 'Laundry Satuan') + '</small></span><span class="service-option-price"><strong>' + fmt(item.rate) + '</strong><small>/' + item.unit + '</small></span></button>').join('') : '<div class="service-picker-empty">Layanan tidak ditemukan. Coba kata pencarian lain.</div>' }; search.oninput = () => { query = search.value.trim().toLowerCase(); paint() }; document.querySelectorAll('[data-service-group]').forEach(button => button.onclick = () => { activeGroup = button.dataset.serviceGroup; document.querySelectorAll('[data-service-group]').forEach(tab => tab.classList.toggle('active', tab === button)); paint() }); grid.onclick = event => { let choice = event.target.closest('[data-pick-service]'); if (!choice) return; let previousUnit = svc(rows[index].service).unit, selectedService = SERVICES[Number(choice.dataset.pickService)]; rows[index].service = selectedService.name; if (previousUnit !== selectedService.unit) rows[index].qty = selectedService.unit === 'kg' ? String(MIN_KG) : '1'; else if (selectedService.unit === 'kg' && Number(rows[index].qty) < MIN_KG) rows[index].qty = String(MIN_KG); document.querySelector('.modal-bg')?.remove(); draw() }; paint() }; box.addEventListener('input', e => { let q = e.target.closest('.item-qty-input'); if (!q) return; rows[q.dataset.i].qty = q.value; upd() }); box.addEventListener('change', e => { let x = e.target.closest('.item-service'); if (!x) return; rows[x.dataset.i].service = x.value; draw() }); box.addEventListener('click', e => { let picker = e.target.closest('[data-change-service]'); if (picker) { openServicePicker(Number(picker.dataset.changeService)); return } let d = e.target.closest('[data-del]'); if (!d || rows.length < 2) return; rows.splice(Number(d.dataset.del), 1); draw() }); document.querySelector('#addItem').onclick = () => { rows.push({ service: SERVICES[0].name, qty: String(MIN_KG) }); draw() }; form.addEventListener('reset', () => setTimeout(() => { rows = [first()]; draw() })); document.querySelector('#clearOrder').addEventListener('click', e => { if (!confirm('Kosongkan semua isian pesanan? Data yang sudah diisi akan hilang.')) e.preventDefault() }); draw(); form.onsubmit = e => { e.preventDefault(); let data = new FormData(form), items = rows.filter(r => Number(r.qty) > 0).map(r => { let x = svc(r.service), qty = Number(r.qty); return { service: x.name, unit: x.unit, qty, rate: x.rate, subtotal: Math.round(qty * x.rate) } }); if (!items.length) { notify('Isi minimal satu item cucian dengan jumlah yang benar.'); return } if (items.some(i => i.unit === 'kg' && i.qty < MIN_KG)) { notify('Laundry kiloan minimal ' + MIN_KG + ' kg.'); return } let total = items.reduce((n, i) => n + i.subtotal, 0), weight = Math.round(items.filter(i => i.unit === 'kg').reduce((n, i) => n + i.qty, 0) * 10) / 10, method = data.get('payment'), paid = method === 'Belum bayar' ? 0 : total, dateISO = todayISO(); let o = { id: 'LR-' + String(Date.now()).slice(-6), name: data.get('name'), phone: data.get('phone'), items, service: items.map(i => i.service).join(', '), weight, total, paid, method, dateISO, date: dateISO + ' · ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), status: 'Baru Masuk' }; state.frontOrders.unshift(o); save(); document.querySelector('#receiptPreview').innerHTML = receipt(o); form.reset(); notify('Pesanan tersimpan dan nota digital sudah dibuat.') } }
+
+  document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => {
+    state.filter = button.dataset.filter;
+    save();
+    render();
+  });
+
+  let orderBody = document.querySelector('#orderBody');
+  if (orderBody) {
+    orderBody.addEventListener('click', e => {
+      let button = e.target.closest('[data-receipt]');
+      if (!button) return;
+      let order = state.frontOrders.find(item => String(item.id) === button.dataset.receipt);
+      if (!order) return;
+      modal('Nota pesanan', receipt(order));
+    });
+
+    orderBody.addEventListener('change', async e => {
+      let control = e.target.closest('[data-payment-id]');
+      if (!control) return;
+      let orderId = control.dataset.paymentId;
+      let o = state.frontOrders.find(x => String(x.id) === String(orderId));
+      if (!o) return;
+      const previousMethod = o.method;
+      control.disabled = true;
+      try {
+        const res = await requestFrontApi('/depan/pesanan/' + encodeURIComponent(orderId) + '/pembayaran', 'PATCH', {
+          metode_bayar: control.value,
+        });
+        if (res.order) {
+          const idx = state.frontOrders.findIndex(x => String(x.id) === String(orderId));
+          if (idx !== -1) state.frontOrders[idx] = res.order;
+        }
+        save();
+        render();
+        notify(res.message || 'Status pembayaran diperbarui.');
+      } catch (error) {
+        control.value = previousMethod;
+        notify(error.message || 'Gagal memperbarui pembayaran.');
+      } finally {
+        control.disabled = false;
+      }
+    });
+  }
+
+  let search = document.querySelector('#searchOrder');
+  if (search) {
+    search.oninput = () => {
+      let q = search.value.trim().toLowerCase(),
+        f = state.filter,
+        arr = state.frontOrders.filter(o =>
+          (f === 'Semua' || o.status === f || (f === 'Belum Lunas' && Number(o.paid || 0) < Number(o.total || 0))) &&
+          (String(o.name || '').toLowerCase().includes(q) ||
+            String(o.id || '').toLowerCase().includes(q) ||
+            String(o.phone || '').toLowerCase().includes(q))
+        );
+      document.querySelector('#orderBody').innerHTML = frontEmployeeOrderRows(arr);
+      prepareResponsiveTables(document.querySelector('#view'));
+    };
+  }
+
+  let form = document.querySelector('#orderForm');
+  if (form) {
+    const catalog = () => frontCatalog();
+    const first = () => {
+      const cat = catalog()[0];
+      return { service: cat.name, categoryId: cat.id || null, qty: cat.unit === 'kg' ? String(MIN_KG) : '1' };
+    };
+    const svc = n => catalog().find(x => x.name === n) || catalog()[0];
+    const sub = r => Math.round(Number(r.qty || 0) * svc(r.service).rate);
+    let rows = [first()];
+    const box = document.querySelector('#itemRows');
+    const customerNameInput = document.querySelector('#customerNameInput');
+    const customerPhoneInput = document.querySelector('#customerPhoneInput');
+    const customerIdInput = document.querySelector('#customerIdInput');
+    const customerMatchHint = document.querySelector('#customerMatchHint');
+
+    const syncCustomerMatch = () => {
+      const typed = (customerNameInput?.value || '').trim().toLowerCase();
+      const matched = typed ? frontCustomers.find(c => c.name.toLowerCase() === typed) : null;
+      if (matched) {
+        customerIdInput.value = matched.id;
+        if (matched.phone && !customerPhoneInput.value.trim()) {
+          customerPhoneInput.value = matched.phone;
+        }
+        if (customerMatchHint) customerMatchHint.textContent = 'Pelanggan terdaftar (' + matched.id + ')';
+      } else {
+        customerIdInput.value = '';
+        if (customerMatchHint) customerMatchHint.textContent = typed ? 'Akan disimpan sebagai pelanggan baru' : '';
+      }
+    };
+
+    if (customerNameInput) {
+      customerNameInput.addEventListener('input', syncCustomerMatch);
+      customerNameInput.addEventListener('change', syncCustomerMatch);
+    }
+
+    const upd = () => {
+      rows.forEach((r, i) => {
+        let el = document.querySelector('#sub' + i);
+        if (el) {
+          let amount = fmt(sub(r)), digits = amount.replace(/\D/g, '').length;
+          el.textContent = amount;
+          el.style.fontSize = Math.max(10, 16 - Math.max(0, digits - 5) * 0.8) + 'px';
+        }
+      });
+      document.querySelector('#calc').textContent = fmt(rows.reduce((n, r) => n + sub(r), 0));
+    };
+
+    const draw = () => {
+      box.innerHTML = rows.map((r, i) => {
+        let service = svc(r.service), u = service.unit, kg = u === 'kg';
+        return '<div class="item-row"><button type="button" class="item-service-choice" data-change-service="' + i + '" aria-label="Pilih layanan untuk item ' + (i + 1) + '"><span class="service-choice-icon" aria-hidden="true">' + serviceArtwork(service) + '</span><span class="service-choice-copy"><strong>' + esc(service.name) + '</strong><small>' + fmt(service.rate) + ' / ' + u + '</small></span><span class="service-choice-arrow" aria-hidden="true">⌄</span></button><div class="item-qty"><input type="number" class="item-qty-input" data-i="' + i + '" min="' + (kg ? MIN_KG : '1') + '" step="' + (kg ? '.1' : '1') + '" value="' + esc(r.qty) + '" placeholder="Jumlah" aria-label="Jumlah item ' + (i + 1) + '"><span>' + u + '</span></div><strong class="item-sub" id="sub' + i + '">' + fmt(sub(r)) + '</strong><button type="button" class="item-del" data-del="' + i + '" aria-label="Hapus item ' + (i + 1) + '"' + (rows.length < 2 ? ' disabled' : '') + '>×</button></div>';
+      }).join('');
+      upd();
+    };
+
+    const openServicePicker = index => {
+      let activeGroup = 'Kiloan', query = '';
+      modal('Pilih layanan laundry', '<div class="service-picker"><p class="service-picker-intro">Pilih layanan untuk item ' + (index + 1) + '. Harga dan satuan akan terisi otomatis.</p><div class="service-picker-search"><span aria-hidden="true">⌕</span><input id="serviceSearch" type="search" placeholder="Cari layanan, misalnya setrika atau selimut" aria-label="Cari layanan"></div><div class="service-picker-tabs" role="group" aria-label="Kategori layanan"><button type="button" class="active" data-service-group="Kiloan"><span class="service-group-icon" aria-hidden="true">' + serviceGroupArtwork('Kiloan') + '</span>Kiloan</button><button type="button" data-service-group="Satuan"><span class="service-group-icon" aria-hidden="true">' + serviceGroupArtwork('Satuan') + '</span>Satuan</button></div><div class="service-picker-grid" id="servicePickerGrid"></div></div>');
+      document.querySelector('.modal').classList.add('service-picker-modal');
+      let grid = document.querySelector('#servicePickerGrid'),
+        searchInput = document.querySelector('#serviceSearch'),
+        paint = () => {
+          let list = catalog().map((item, serviceIndex) => ({ item, serviceIndex })).filter(x => x.item.group === activeGroup && x.item.name.toLowerCase().includes(query));
+          grid.innerHTML = list.length
+            ? list.map(({ item, serviceIndex }) => '<button type="button" class="service-option' + (item.name === rows[index].service ? ' selected' : '') + '" data-pick-service="' + serviceIndex + '" aria-pressed="' + (item.name === rows[index].service) + '"><span class="service-option-icon" aria-hidden="true">' + serviceArtwork(item) + '</span><span class="service-option-copy"><strong>' + esc(item.name) + '</strong><small>' + (item.group === 'Kiloan' ? 'Laundry Kiloan' : 'Laundry Satuan') + '</small></span><span class="service-option-price"><strong>' + fmt(item.rate) + '</strong><small>/' + item.unit + '</small></span></button>').join('')
+            : '<div class="service-picker-empty">Layanan tidak ditemukan. Coba kata pencarian lain.</div>';
+        };
+      searchInput.oninput = () => { query = searchInput.value.trim().toLowerCase(); paint(); };
+      document.querySelectorAll('[data-service-group]').forEach(button => button.onclick = () => {
+        activeGroup = button.dataset.serviceGroup;
+        document.querySelectorAll('[data-service-group]').forEach(tab => tab.classList.toggle('active', tab === button));
+        paint();
+      });
+      grid.onclick = event => {
+        let choice = event.target.closest('[data-pick-service]');
+        if (!choice) return;
+        let previousUnit = svc(rows[index].service).unit,
+          selectedService = catalog()[Number(choice.dataset.pickService)];
+        rows[index].service = selectedService.name;
+        rows[index].categoryId = selectedService.id || null;
+        if (previousUnit !== selectedService.unit) rows[index].qty = selectedService.unit === 'kg' ? String(MIN_KG) : '1';
+        else if (selectedService.unit === 'kg' && Number(rows[index].qty) < MIN_KG) rows[index].qty = String(MIN_KG);
+        document.querySelector('.modal-bg')?.remove();
+        draw();
+      };
+      paint();
+    };
+
+    box.addEventListener('input', e => {
+      let q = e.target.closest('.item-qty-input');
+      if (!q) return;
+      rows[q.dataset.i].qty = q.value;
+      upd();
+    });
+    box.addEventListener('change', e => {
+      let x = e.target.closest('.item-service');
+      if (!x) return;
+      rows[x.dataset.i].service = x.value;
+      rows[x.dataset.i].categoryId = svc(x.value).id || null;
+      draw();
+    });
+    box.addEventListener('click', e => {
+      let picker = e.target.closest('[data-change-service]');
+      if (picker) { openServicePicker(Number(picker.dataset.changeService)); return; }
+      let d = e.target.closest('[data-del]');
+      if (!d || rows.length < 2) return;
+      rows.splice(Number(d.dataset.del), 1);
+      draw();
+    });
+    document.querySelector('#addItem').onclick = () => {
+      rows.push(first());
+      draw();
+    };
+    form.addEventListener('reset', () => setTimeout(() => {
+      rows = [first()];
+      if (customerIdInput) customerIdInput.value = '';
+      if (customerMatchHint) customerMatchHint.textContent = '';
+      draw();
+    }));
+    document.querySelector('#clearOrder').addEventListener('click', e => {
+      if (!confirm('Kosongkan semua isian pesanan? Data yang sudah diisi akan hilang.')) e.preventDefault();
+    });
+    draw();
+
+    form.onsubmit = async e => {
+      e.preventDefault();
+      let data = new FormData(form);
+      let items = rows
+        .filter(r => Number(r.qty) > 0)
+        .map(r => {
+          let x = svc(r.service), qty = Number(r.qty);
+          return { categoryId: x.id || r.categoryId, service: x.name, unit: x.unit, qty, rate: x.rate, subtotal: Math.round(qty * x.rate) };
+        });
+
+      if (!items.length) {
+        notify('Isi minimal satu item cucian dengan jumlah yang benar.');
+        return;
+      }
+      if (items.some(i => i.unit === 'kg' && i.qty < MIN_KG)) {
+        notify('Laundry kiloan minimal ' + MIN_KG + ' kg.');
+        return;
+      }
+      if (!frontEmployeeId) {
+        try {
+          await loadFrontDataFromLaravel();
+        } catch (err) {
+          notify(err.message || 'Gagal memuat data pegawai aktif.');
+          return;
+        }
+      }
+      if (!frontEmployeeId) {
+        notify('Belum ada pegawai aktif di database untuk mencatat pesanan.');
+        return;
+      }
+      if (items.some(i => !i.categoryId)) {
+        notify('Data kategori layanan belum termuat dari database. Muat ulang halaman.');
+        return;
+      }
+
+      const submitBtn = document.querySelector('#orderSubmitBtn');
+      const originalLabel = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan...';
+      }
+
+      try {
+        const res = await requestFrontApi('/depan/pesanan', 'POST', {
+          id_pegawai: frontEmployeeId,
+          pemesan: {
+            id_pemesan: (data.get('customer_id') || '').toString().trim() || null,
+            nama: (data.get('name') || '').toString().trim(),
+            no_hp: (data.get('phone') || '').toString().trim() || null,
+          },
+          items: items.map(i => ({ id_kategori: i.categoryId, qty: i.qty })),
+          metode_bayar: (data.get('payment') || 'Tunai').toString(),
+          catatan: (data.get('note') || '').toString().trim() || null,
+        });
+
+        await loadFrontDataFromLaravel();
+        const savedOrder = res.order || state.frontOrders[0];
+        if (savedOrder) {
+          document.querySelector('#receiptPreview').innerHTML = receipt(savedOrder);
+        }
+        const dl = document.querySelector('#frontCustomerList');
+        if (dl) dl.innerHTML = frontCustomerDatalistOptions();
+        form.reset();
+        notify(res.message || 'Pesanan tersimpan dan nota digital sudah dibuat.');
+      } catch (error) {
+        notify(error.message || 'Gagal menyimpan pesanan ke database.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalLabel;
+        }
+      }
+    };
+  }
 }
-function serviceOptions(sel) { return ['Kiloan', 'Satuan'].map(g => '<optgroup label="Laundry ' + g + '">' + SERVICES.filter(x => x.group === g).map(x => '<option value="' + esc(x.name) + '"' + (x.name === sel ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmt(x.rate) + '/' + x.unit + '</option>').join('') + '</optgroup>').join('') }
+
+function serviceOptions(sel) {
+  return ['Kiloan', 'Satuan'].map(g => '<optgroup label="Laundry ' + g + '">' + frontCatalog().filter(x => x.group === g).map(x => '<option value="' + esc(x.name) + '"' + (x.name === sel ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmt(x.rate) + '/' + x.unit + '</option>').join('') + '</optgroup>').join('');
+}
 
 // Shoe silhouette adapted from Lucide's sport-shoe icon (ISC License; Lucide contributors).
 function serviceArtwork(service) {
-    let name = service.name.toLowerCase(), washer = '<rect x="7" y="5" width="28" height="38" rx="5" fill="#eaf4ff" stroke="#092f72" stroke-width="2.4"/><path d="M12 11h18" stroke="#84b9ed" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="27" r="9" fill="#dcecff" stroke="#1265b4" stroke-width="2.2"/><path d="M16 28c2-5 7-7 10-3 2 3 0 7-3 8-3 1-6-1-7-5Z" fill="#8bbff0" stroke="#1265b4" stroke-width="1.4"/><circle cx="13" cy="8" r="1" fill="#c34b3c"/>', iron = '<path d="M18 21 16 13a4 4 0 0 1 4-5h16a5 5 0 0 1 4.8 3.5L44 22" fill="#8bbff0" stroke="#092f72" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 13h13a2 2 0 0 1 2 1.5l1.1 4H23l-1-5.5Z" fill="#f7f2e8" stroke="#1265b4" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 35c7-9 14-15 26-15h12l4 16H5Z" fill="#f3e4c9" stroke="#092f72" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 35h37l2 4H5l3-4Z" fill="#84b9ed" stroke="#092f72" stroke-width="2.2" stroke-linejoin="round"/><circle cx="39" cy="28" r="2.4" fill="#092f72"/><path d="M14 29h7" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', pillowGuling = '<path d="M5 15c4-4 16-4 20 0 3 4 3 14 0 18-4 4-16 4-20 0-3-4-3-14 0-18Z" fill="#f7f2e8" stroke="#092f72" stroke-width="2.2"/><path d="M9 18c2 3 2 9 0 12m12-12c-2 3-2 9 0 12" fill="none" stroke="#84b9ed" stroke-width="1.8" stroke-linecap="round"/><rect x="23" y="17" width="21" height="15" rx="7.5" fill="#f1d8b3" stroke="#092f72" stroke-width="2.2"/><path d="M28 19c-2 3-2 8 0 11m11-11c2 3 2 8 0 11" fill="none" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', bedCover = '<path d="M7 8v31m34-22v22M7 25h34v14H7" fill="#f7f2e8" stroke="#092f72" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25v-6a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v6" fill="#dcecff" stroke="#1265b4" stroke-width="2"/><path d="M25 21h10a5 5 0 0 1 5 5v8H25V21Z" fill="#e4f1ff" stroke="#1265b4" stroke-width="2" stroke-linejoin="round"/><path d="M28 25h9m-9 4h9" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/><path d="M7 39h34" stroke="#c34b3c" stroke-width="2" stroke-linecap="round"/>', blanket = '<path d="M10 9h26v9H10z" rx="3" fill="#dcecff" stroke="#092f72" stroke-width="2.2"/><path d="M8 19h30v10H8z" rx="3" fill="#f3e4c9" stroke="#092f72" stroke-width="2.2"/><path d="M11 29h26v9H11z" rx="3" fill="#e4f1ff" stroke="#092f72" stroke-width="2.2"/><path d="M14 14h17m-19 10h20m-17 9h14" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/>', teddy = '<circle cx="15" cy="14" r="6" fill="#f1d8b3" stroke="#092f72" stroke-width="2"/><circle cx="33" cy="14" r="6" fill="#f1d8b3" stroke="#092f72" stroke-width="2"/><circle cx="24" cy="20" r="14" fill="#f1d8b3" stroke="#092f72" stroke-width="2.3"/><ellipse cx="24" cy="25" rx="7" ry="5" fill="#fff9ef" stroke="#092f72" stroke-width="1.6"/><circle cx="19" cy="19" r="1.5" fill="#092f72"/><circle cx="29" cy="19" r="1.5" fill="#092f72"/><circle cx="24" cy="23" r="1.5" fill="#c34b3c"/>', bag = '<path d="M10 18h28l-3 22H13l-3-22Z" fill="#ecf5ff" stroke="#092f72" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 19v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#1265b4" stroke-width="2.4" stroke-linecap="round"/><path d="M18 26h12" stroke="#bd8b43" stroke-width="2" stroke-linecap="round"/>', shoe = '<g transform="scale(1.85) translate(.4 .5)" fill="none" stroke="#092f72" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10.42 4.8-5.07"/><path d="M19 18h3"/><path d="M9.5 22 21.414 9.415A2 2 0 0 0 21.2 6.4l-5.61-4.208A1 1 0 0 0 14 3v2a2 2 0 0 1-1.394 1.906L8.677 8.053A1 1 0 0 0 8 9c-.155 6.393-2.082 9-4 9a2 2 0 0 0 0 4h14"/><path d="M9.5 22h10" stroke="#c34b3c" stroke-width="1.4"/></g>', folded = '<rect x="27" y="29" width="16" height="12" rx="3" fill="#f3e4c9" stroke="#092f72" stroke-width="1.8"/><path d="M29 34h12" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', svg = body => '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" aria-hidden="true" focusable="false">' + body + '</svg>';
-    if (service.group === 'Kiloan') {
-        if (name.includes('setrika') && name.includes('cuci')) return svg('<g transform="translate(-1 1) scale(.78)">' + washer + '</g><g transform="translate(13 14) scale(.55)">' + iron + '</g>');
-        if (name.includes('setrika')) return svg(iron);
-        if (name.includes('lipat')) return svg('<g transform="translate(-2 0) scale(.9)">' + washer + '</g>' + folded);
-        return svg(washer);
-    }
-    if (name.includes('bantal') || name.includes('guling')) return svg(pillowGuling);
-    if (name.includes('bed cover')) return svg(bedCover);
-    if (name.includes('selimut')) return svg('<path d="M9 10c6-4 13-4 19-1l11 6v19c-7-3-14-3-21 1l-9-4V10Z" fill="#dcecff" stroke="#092f72" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 16c7 3 13 2 20-1m-20 8c7 3 13 2 20-1m-19 8c6 2 12 1 19-2m-14-19v22m8-23v22m8-18v17" fill="none" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/><path d="m9 36 3 3m5-2 3 3m5-4 3 3m5-4 3 3" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>');
-    if (name.includes('boneka kecil')) return svg('<g transform="translate(7 7) scale(.72)">' + teddy + '</g>');
-    if (name.includes('boneka besar')) return svg('<g transform="translate(-1 -1) scale(1.04)">' + teddy + '</g><path d="m38 8 1.2 2.6 2.8.4-2 1.9.5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-1.9 2.8-.4L38 8Z" fill="#84b9ed" stroke="#1265b4" stroke-width=".8"/>');
-    if (name.includes('boneka')) return svg(teddy);
-    if (name.includes('tas')) return svg(bag);
-    if (name.includes('sepatu')) return svg(shoe);
+  let name = service.name.toLowerCase(), washer = '<rect x="7" y="5" width="28" height="38" rx="5" fill="#eaf4ff" stroke="#092f72" stroke-width="2.4"/><path d="M12 11h18" stroke="#84b9ed" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="27" r="9" fill="#dcecff" stroke="#1265b4" stroke-width="2.2"/><path d="M16 28c2-5 7-7 10-3 2 3 0 7-3 8-3 1-6-1-7-5Z" fill="#8bbff0" stroke="#1265b4" stroke-width="1.4"/><circle cx="13" cy="8" r="1" fill="#c34b3c"/>', iron = '<path d="M18 21 16 13a4 4 0 0 1 4-5h16a5 5 0 0 1 4.8 3.5L44 22" fill="#8bbff0" stroke="#092f72" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 13h13a2 2 0 0 1 2 1.5l1.1 4H23l-1-5.5Z" fill="#f7f2e8" stroke="#1265b4" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 35c7-9 14-15 26-15h12l4 16H5Z" fill="#f3e4c9" stroke="#092f72" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 35h37l2 4H5l3-4Z" fill="#84b9ed" stroke="#092f72" stroke-width="2.2" stroke-linejoin="round"/><circle cx="39" cy="28" r="2.4" fill="#092f72"/><path d="M14 29h7" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', pillowGuling = '<path d="M5 15c4-4 16-4 20 0 3 4 3 14 0 18-4 4-16 4-20 0-3-4-3-14 0-18Z" fill="#f7f2e8" stroke="#092f72" stroke-width="2.2"/><path d="M9 18c2 3 2 9 0 12m12-12c-2 3-2 9 0 12" fill="none" stroke="#84b9ed" stroke-width="1.8" stroke-linecap="round"/><rect x="23" y="17" width="21" height="15" rx="7.5" fill="#f1d8b3" stroke="#092f72" stroke-width="2.2"/><path d="M28 19c-2 3-2 8 0 11m11-11c2 3 2 8 0 11" fill="none" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', bedCover = '<path d="M7 8v31m34-22v22M7 25h34v14H7" fill="#f7f2e8" stroke="#092f72" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25v-6a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v6" fill="#dcecff" stroke="#1265b4" stroke-width="2"/><path d="M25 21h10a5 5 0 0 1 5 5v8H25V21Z" fill="#e4f1ff" stroke="#1265b4" stroke-width="2" stroke-linejoin="round"/><path d="M28 25h9m-9 4h9" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/><path d="M7 39h34" stroke="#c34b3c" stroke-width="2" stroke-linecap="round"/>', blanket = '<path d="M10 9h26v9H10z" rx="3" fill="#dcecff" stroke="#092f72" stroke-width="2.2"/><path d="M8 19h30v10H8z" rx="3" fill="#f3e4c9" stroke="#092f72" stroke-width="2.2"/><path d="M11 29h26v9H11z" rx="3" fill="#e4f1ff" stroke="#092f72" stroke-width="2.2"/><path d="M14 14h17m-19 10h20m-17 9h14" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/>', teddy = '<circle cx="15" cy="14" r="6" fill="#f1d8b3" stroke="#092f72" stroke-width="2"/><circle cx="33" cy="14" r="6" fill="#f1d8b3" stroke="#092f72" stroke-width="2"/><circle cx="24" cy="20" r="14" fill="#f1d8b3" stroke="#092f72" stroke-width="2.3"/><ellipse cx="24" cy="25" rx="7" ry="5" fill="#fff9ef" stroke="#092f72" stroke-width="1.6"/><circle cx="19" cy="19" r="1.5" fill="#092f72"/><circle cx="29" cy="19" r="1.5" fill="#092f72"/><circle cx="24" cy="23" r="1.5" fill="#c34b3c"/>', bag = '<path d="M10 18h28l-3 22H13l-3-22Z" fill="#ecf5ff" stroke="#092f72" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 19v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#1265b4" stroke-width="2.4" stroke-linecap="round"/><path d="M18 26h12" stroke="#bd8b43" stroke-width="2" stroke-linecap="round"/>', shoe = '<g transform="scale(1.85) translate(.4 .5)" fill="none" stroke="#092f72" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10.42 4.8-5.07"/><path d="M19 18h3"/><path d="M9.5 22 21.414 9.415A2 2 0 0 0 21.2 6.4l-5.61-4.208A1 1 0 0 0 14 3v2a2 2 0 0 1-1.394 1.906L8.677 8.053A1 1 0 0 0 8 9c-.155 6.393-2.082 9-4 9a2 2 0 0 0 0 4h14"/><path d="M9.5 22h10" stroke="#c34b3c" stroke-width="1.4"/></g>', folded = '<rect x="27" y="29" width="16" height="12" rx="3" fill="#f3e4c9" stroke="#092f72" stroke-width="1.8"/><path d="M29 34h12" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>', svg = body => '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" aria-hidden="true" focusable="false">' + body + '</svg>';
+  if (service.group === 'Kiloan') {
+    if (name.includes('setrika') && name.includes('cuci')) return svg('<g transform="translate(-1 1) scale(.78)">' + washer + '</g><g transform="translate(13 14) scale(.55)">' + iron + '</g>');
+    if (name.includes('setrika')) return svg(iron);
+    if (name.includes('lipat')) return svg('<g transform="translate(-2 0) scale(.9)">' + washer + '</g>' + folded);
     return svg(washer);
+  }
+  if (name.includes('bantal') || name.includes('guling')) return svg(pillowGuling);
+  if (name.includes('bed cover')) return svg(bedCover);
+  if (name.includes('selimut')) return svg('<path d="M9 10c6-4 13-4 19-1l11 6v19c-7-3-14-3-21 1l-9-4V10Z" fill="#dcecff" stroke="#092f72" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 16c7 3 13 2 20-1m-20 8c7 3 13 2 20-1m-19 8c6 2 12 1 19-2m-14-19v22m8-23v22m8-18v17" fill="none" stroke="#84b9ed" stroke-width="1.5" stroke-linecap="round"/><path d="m9 36 3 3m5-2 3 3m5-4 3 3m5-4 3 3" stroke="#bd8b43" stroke-width="1.6" stroke-linecap="round"/>');
+  if (name.includes('boneka kecil')) return svg('<g transform="translate(7 7) scale(.72)">' + teddy + '</g>');
+  if (name.includes('boneka besar')) return svg('<g transform="translate(-1 -1) scale(1.04)">' + teddy + '</g><path d="m38 8 1.2 2.6 2.8.4-2 1.9.5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-1.9 2.8-.4L38 8Z" fill="#84b9ed" stroke="#1265b4" stroke-width=".8"/>');
+  if (name.includes('boneka')) return svg(teddy);
+  if (name.includes('tas')) return svg(bag);
+  if (name.includes('sepatu')) return svg(shoe);
+  return svg(washer);
 }
-window.LarismaRoles = window.LarismaRoles || {}; window.LarismaRoles.front = { backupLabel: 'Pegawai bagian depan', backupFile: 'pegawai-bagian-depan', backupNote: 'Backup ini mencakup pesanan dan pembayaran bagian depan. Impor hanya memperbarui bagian depan.', exportBackup: () => ({ front: { orders: structuredClone(state.frontOrders) } }), applyBackup: ({ front }) => { state.frontOrders = structuredClone(front.orders); }, topActions: () => '<div class="top-shortcuts"><button class="top-shortcut" type="button" data-view="cashier" aria-label="Pesanan baru" title="Pesanan baru"><span class="top-shortcut-icon" aria-hidden="true">＋</span><span class="top-shortcut-label">Pesanan baru</span></button><button class="top-shortcut" type="button" data-view="orders" aria-label="Cari pesanan" title="Cari pesanan"><span class="top-shortcut-icon" aria-hidden="true">⌕</span><span class="top-shortcut-label">Cari pesanan</span></button></div>',  label: "Pegawai bagian depan", nav: [["home", "⌂", "Beranda"], ["orders", "▤", "Pesanan"], ["cashier", "＋", "Kasir"]], views: ["home", "orders", "cashier"], home: frontHome, orders: frontOrders, cashier: frontCashier, bind: frontBind };
 
-
+window.LarismaRoles = window.LarismaRoles || {};
+window.LarismaRoles.front = {
+  backupLabel: 'Pegawai bagian depan',
+  backupFile: 'pegawai-bagian-depan',
+  backupNote: 'Backup ini mencakup pesanan dan pembayaran bagian depan. Impor hanya memperbarui bagian depan.',
+  exportBackup: () => ({ front: { orders: structuredClone(state.frontOrders) } }),
+  applyBackup: ({ front }) => { state.frontOrders = structuredClone(front.orders); },
+  topActions: () => '<div class="top-shortcuts"><button class="top-shortcut" type="button" data-view="cashier" aria-label="Pesanan baru" title="Pesanan baru"><span class="top-shortcut-icon" aria-hidden="true">＋</span><span class="top-shortcut-label">Pesanan baru</span></button><button class="top-shortcut" type="button" data-view="orders" aria-label="Cari pesanan" title="Cari pesanan"><span class="top-shortcut-icon" aria-hidden="true">⌕</span><span class="top-shortcut-label">Cari pesanan</span></button></div>',
+  label: 'Pegawai bagian depan',
+  nav: [['home', '⌂', 'Beranda'], ['orders', '▤', 'Pesanan'], ['cashier', '＋', 'Kasir']],
+  views: ['home', 'orders', 'cashier'],
+  home: frontHome,
+  orders: frontOrders,
+  cashier: frontCashier,
+  bind: frontBind,
+  afterRender: frontAfterRender,
+};

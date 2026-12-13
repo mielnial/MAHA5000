@@ -14,7 +14,7 @@
 <body>
   <main id="app"></main>
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="{{ asset('roles/depan/front.js') }}?v=12"></script>
+  <script src="{{ asset('roles/depan/front.js') }}?v=13"></script>
   <script src="{{ asset('roles/belakang/back.js') }}?v=9"></script>
   <script src="{{ asset('roles/owner/owner.js') }}?v=6"></script>
   <script src="{{ asset('app.js') }}?v=larisma-prototype-sync-3"></script>

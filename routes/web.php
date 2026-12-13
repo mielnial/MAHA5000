@@ -1,11 +1,17 @@
 <?php
 
-use App\Http\Controllers\OwnerDashboardController;
+use App\Http\Controllers\PesananController;
 use App\Http\Controllers\StokController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'larisma')->name('home');
-Route::get('/owner',[OwnerDashboardController::class, 'index'])->name('owner.dashboard');
+
+Route::prefix('depan')->name('depan.')->group(function (): void {
+    Route::get('/pesanan/data', [PesananController::class, 'data'])->name('pesanan.data');
+    Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
+    Route::patch('/pesanan/{id}/pembayaran', [PesananController::class, 'updatePayment'])->name('pesanan.pembayaran');
+    Route::patch('/pesanan/{id}/status', [PesananController::class, 'updateStatus'])->name('pesanan.status');
+});
 
 Route::prefix('belakang')->name('belakang.')->group(function (): void {
     Route::get('/stok/data', [StokController::class, 'stockData'])->name('stok.data');
