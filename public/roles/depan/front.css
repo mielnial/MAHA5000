@@ -1,0 +1,595 @@
+/* Gaya khusus pegawai depan. */
+
+.top-shortcuts { display: flex; align-items: center; gap: 7px; }
+.top-shortcut { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 6px 10px; border: 1px solid #d7e4f3; border-radius: 9px; background: #f6f9fd; color: #0b397f; font: 700 11px Manrope, sans-serif; white-space: nowrap; cursor: pointer; }
+.top-shortcut:hover, .top-shortcut:focus-visible { border-color: #9cbce4; background: #eaf3ff; outline: none; }
+.top-shortcut-icon { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: #dcecff; color: #0e4eb2; font-size: 16px; line-height: 1; }
+
+.banner {
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    min-height: 178px;
+    border-radius: 21px;
+    overflow: hidden;
+    background: var(--green);
+    color: white;
+    margin-bottom: 16px;
+    position: relative
+}
+
+.banner-copy {
+    padding: 25px 28px;
+    z-index: 1
+}
+
+.banner-copy .eyebrow {
+    color: #d1e4ff
+}
+
+.banner h2 {
+    font: 600 clamp(28px, 4vw, 40px)/1.04 Georgia;
+    letter-spacing: -.04em;
+    margin: 12px 0 9px
+}
+
+.banner p {
+    color: #d6e8ff;
+    font-size: 11px;
+    margin: 0 0 16px;
+    max-width: 340px
+}
+
+.banner-art {
+    position: relative;
+    background: radial-gradient(ellipse at 55% 53%, #2973be 0 22%, transparent 23%), radial-gradient(ellipse at 56% 52%, #d5be91 0 37%, transparent 38%), linear-gradient(125deg, #195fac, #092651)
+}
+
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid #ffffff2b;
+    width: 250px;
+    height: 250px;
+    top: -48px;
+    right: 7%
+}
+
+.orb:nth-child(2) {
+    width: 185px;
+    height: 185px;
+    top: -15px;
+    right: 21%;
+    border-color: #f4e3bc65
+}
+
+.orb:nth-child(3) {
+    width: 116px;
+    height: 116px;
+    top: 20px;
+    right: 31%;
+    background: var(--red);
+    border: 8px solid #f1d4a4
+}
+
+.art-tag {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    background: #fff8e8;
+    color: var(--green);
+    padding: 8px 11px;
+    border-radius: 9px;
+    font: italic 12px Georgia;
+    transform: rotate(-5deg)
+}
+
+@media(max-width:680px) {
+.banner {
+        grid-template-columns: 1fr;
+        min-height: 185px
+    }
+
+    .banner-copy {
+        padding: 21px
+    }
+
+    .banner h2 {
+        font-size: 33px
+    }
+
+    .banner-art {
+        position: absolute;
+        inset: 0 0 0 38%;
+        opacity: .45
+    }
+}
+
+.payment-select {
+    min-width: 145px;
+    max-width: 100%;
+    padding: 8px 10px;
+    font-size: 10px
+}
+
+/* Banyak item per pesanan */
+.item-rows {
+    display: grid;
+    gap: 8px
+}
+
+.item-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px minmax(104px, 116px) 34px;
+    gap: 8px;
+    align-items: center
+}
+
+.item-qty {
+    display: flex;
+    align-items: center;
+    gap: 6px
+}
+
+.item-row .item-qty { min-width: 0; }
+.item-row .item-qty input { box-sizing: border-box; flex: 0 0 76px; width: 76px; min-width: 0; height: 42px; padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); font-size: 13px; text-align: center; outline: none; }
+.item-row .item-qty input:focus { border-color: var(--green2); box-shadow: 0 0 0 3px #1265b419; }
+
+.item-qty span {
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 22px
+}
+
+.item-row .item-sub { width: 100%; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-align: right; font-size: 16px; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+
+.item-sub {
+    font-size: 11px;
+    color: var(--green);
+    text-align: right;
+    white-space: nowrap
+}
+
+.item-del {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    color: var(--red);
+    font-size: 16px;
+    cursor: pointer
+}
+
+.item-del:disabled {
+    opacity: .35;
+    cursor: not-allowed
+}
+
+.item-add {
+    justify-self: start;
+    margin-top: 4px
+}
+
+
+
+@media(max-width:680px) {
+    .item-row {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 34px;
+        grid-template-areas: "svc svc del" "qty sub sub"
+    }
+
+    .item-row .item-qty input {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+        text-align: center
+    }
+
+    .item-row .item-sub {
+        text-align: right;
+        font-size: 15px
+    }
+
+    .item-row .item-service {
+        grid-area: svc
+    }
+
+    .item-row .item-qty {
+        grid-area: qty
+    }
+
+    .item-row .item-sub {
+        grid-area: sub
+    }
+
+    .item-row .item-del {
+        grid-area: del
+    }
+}
+
+.order-total {
+    margin: 14px 0;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--green);
+    color: white
+}
+
+.order-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px
+}
+
+.order-total-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #d5e7ff
+}
+
+.order-total-value {
+    font: 800 26px Manrope, sans-serif;
+    letter-spacing: -.02em;
+    white-space: nowrap
+}
+
+.order-total-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    color: #b9d4f3
+}
+
+@media(max-width:680px) {
+    .order-actions {
+        display: grid;
+        grid-template-columns: 3fr 7fr
+    }
+
+    .order-actions .btn {
+        width: 100%;
+        padding-inline: 8px
+    }
+}
+
+/* Katalog layanan kasir */
+.item-row .item-service-choice {
+    min-width: 0; min-height: 54px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); transition: border-color .18s, box-shadow .18s
+}
+.item-row .item-service-choice:hover, .item-row .item-service-choice:focus-visible { border-color: var(--green); box-shadow: 0 0 0 3px #10264b16; outline: none }
+.service-choice-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 11px; background: #f3eee1; font-size: 21px }
+.service-choice-copy { min-width: 0; display: grid; gap: 3px; flex: 1 }
+.service-choice-copy strong { font-size: 11px; line-height: 1.3; font-weight: 700 }
+.service-choice-copy small { font-size: 10px; color: var(--muted) }
+.service-choice-arrow { color: var(--green); font-size: 18px }
+.modal.service-picker-modal { width: min(860px, 100%); padding: 22px; border-radius: 22px }
+.service-picker-intro { margin: -6px 0 14px; font-size: 12px; color: var(--muted) }
+.service-picker-search { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--muted) }
+.service-picker-search span { font-size: 23px }
+.service-picker-search input { min-width: 0; width: 100%; border: 0; outline: 0; box-shadow: none; padding: 10px 0; background: transparent }
+.service-picker-tabs { display: flex; gap: 7px; margin: 15px 0; overflow-x: auto }
+.service-picker-tabs button { border: 1px solid var(--line); border-radius: 999px; background: transparent; padding: 8px 13px; white-space: nowrap; color: var(--muted); font-size: 11px; font-weight: 700 }
+.service-picker-tabs button.active { border-color: var(--green); background: var(--green); color: white }
+.service-picker-tabs button { display: inline-flex; align-items: center; gap: 7px }
+.service-group-icon { display: inline-grid; place-items: center; width: 18px; height: 18px }
+.service-group-icon svg { display: block; width: 17px; height: 17px }
+.service-picker-tabs button > span:not(.service-group-icon) { margin-left: 4px; opacity: .75 }
+.service-picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; max-height: min(54vh, 470px); overflow: auto; padding: 2px 4px 4px 0 }
+.service-option { min-width: 0; min-height: 86px; display: grid; grid-template-columns: 42px minmax(0,1fr); grid-template-rows: 1fr auto; gap: 4px 10px; align-items: center; padding: 11px; border: 1px solid #e6e1d5; border-radius: 14px; background: #fff; color: var(--ink); text-align: left; transition: transform .16s, border-color .16s, box-shadow .16s }
+.service-option:hover { transform: translateY(-2px); border-color: #85b8ea; box-shadow: 0 8px 20px #20333c12 }
+.service-option.selected { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #f7fbf8 }
+.service-option-icon { grid-row: 1 / span 2; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #f4efe3; font-size: 23px }
+.service-option-copy { min-width: 0; display: grid; gap: 4px }
+.service-option-copy strong { font-size: 11px; line-height: 1.3 }
+.service-option-copy small, .service-option-price small { font-size: 9px; color: var(--muted) }
+.service-option-price { grid-column: 2; display: flex; align-items: baseline; gap: 3px; white-space: nowrap }
+.service-option-price strong { font-size: 11px; color: var(--green) }
+.service-picker-empty { grid-column: 1 / -1; padding: 32px 16px; text-align: center; color: var(--muted); font-size: 12px }
+@media(max-width:760px) { .modal.service-picker-modal { width: min(620px,100%); padding: 18px } .service-picker-grid { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 56vh } }
+@media(max-width:420px) { .modal.service-picker-modal { padding: 15px } .service-picker-grid { gap: 7px } .service-option { grid-template-columns: 34px minmax(0,1fr); gap: 4px 7px; padding: 9px; min-height: 84px } .service-option-icon { width: 34px; height: 34px; font-size: 19px } .service-option-copy strong { font-size: 10px } .service-option-price strong { font-size: 10px } }
+@media(max-width:680px) { .item-row .item-service-choice { grid-area: svc; min-height: 52px } }
+
+/* Cashier form sections shared by desktop and mobile. */
+.cashier-layout { align-items: start; }
+.cashier-panel { min-width: 0; }
+.cashier-form { display: grid; gap: 16px; }
+.cashier-section { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.cashier-section-heading { display: flex; align-items: center; gap: 10px; }
+.cashier-section-heading > span { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 10px; background: var(--mint); color: var(--green); font-size: 12px; font-weight: 800; }
+.cashier-section-heading h4 { margin: 0; color: var(--ink); font: 700 13px Manrope, sans-serif; }
+.cashier-section-heading p { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.cashier-form .form-grid { gap: 12px; }
+.cashier-form .field input, .cashier-form .field select { min-height: 44px; border-radius: 11px; }
+.cashier-form .cashier-note { margin-top: 2px; }
+.cashier-form .order-total { margin: 0; }
+.cashier-receipt-panel { min-width: 0; }
+
+/* A calmer, step-by-step cashier flow on phones. */
+@media (max-width: 680px) {
+  .cashier-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cashier-panel { padding: 16px 14px; border-radius: 18px; }
+  .cashier-panel-head { align-items: center; margin-bottom: 18px; }
+  .cashier-panel-head .pill { font-size: 9px; white-space: nowrap; }
+  .cashier-form { display: grid; gap: 17px; }
+  .cashier-section { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .cashier-section-heading { display: flex; align-items: center; gap: 10px; }
+  .cashier-section-heading > span { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 10px; background: var(--mint); color: var(--green); font-size: 12px; font-weight: 800; }
+  .cashier-section-heading h4 { margin: 0; color: var(--ink); font: 700 13px Manrope, sans-serif; }
+  .cashier-section-heading p { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+  .cashier-form .form-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cashier-form .field { min-width: 0; }
+  .cashier-form .field input, .cashier-form .field select { min-height: 48px; border-radius: 12px; font-size: 14px; }
+  .cashier-form .cashier-note { margin-top: 2px; }
+  .cashier-form .item-rows { gap: 10px; }
+  .cashier-form .item-row { padding: 9px; border: 1px solid var(--line); border-radius: 15px; background: #fbfaf6; gap: 8px; }
+  .cashier-form .item-service-choice { min-height: 58px; }
+  .cashier-form .item-qty input { min-height: 45px; border-radius: 11px; font-size: 15px; }
+  .cashier-form .item-qty span { font-size: 12px; }
+  .cashier-form .item-sub { font-size: 16px; }
+  .cashier-form .item-del { width: 36px; height: 36px; }
+  .cashier-form .item-add { width: 100%; min-height: 46px; justify-self: stretch; border-radius: 12px; font-size: 13px; }
+  .cashier-form .order-total { margin: 0; padding: 17px; border-radius: 15px; }
+  .cashier-form .order-total-value { font-size: 25px; }
+  .cashier-form .order-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 0; }
+  .cashier-form .order-actions .btn { min-height: 48px; width: 100%; font-size: 13px; }
+  .cashier-form .cashier-submit { order: 0; }
+  .cashier-form .cashier-reset { order: 1; background: #fff3f0; color: var(--red); border-color: #f0d3cc; }
+  .cashier-receipt-panel { padding: 15px; }
+  .cashier-receipt-panel .empty { min-height: 72px; display: grid; place-items: center; text-align: center; }
+}
+
+/* Hand-drawn vector pictograms for laundry services. */
+.service-choice-icon svg, .service-option-icon svg { display: block; width: 28px; height: 28px; }
+.service-option-icon svg { width: 31px; height: 31px; }
+
+.banner-copy { padding: 29px 32px; }
+
+.banner h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(34px, 4vw, 48px);
+  letter-spacing: -.04em;
+}
+
+.banner-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #1767bf 0 48%, #0e4e9e 48% 100%);
+}
+
+.banner-art::before,
+.banner-art::after { content: none; }
+
+.washer {
+  --washer-shift: 0px;
+  position: relative;
+  cursor: pointer;
+  width: clamp(112px, 39%, 174px);
+  aspect-ratio: .82;
+  border: 1px solid #d9e8f7;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff 0%, #f4f8fd 54%, #d9e8f7 100%);
+  box-shadow: 0 16px 28px #062c6338, inset -5px -4px 10px #a8c2dc55, inset 3px 3px 8px #fff;
+  transition: transform 500ms cubic-bezier(.2,.75,.25,1), box-shadow 500ms ease;
+  transform: translateX(var(--washer-shift));
+}
+
+.washer-controls {
+  position: absolute;
+  inset: 8% 9% auto;
+  height: 12%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #c8d9eb;
+}
+
+.washer-screen {
+  display: grid;
+  place-items: center;
+  width: 25%;
+  height: 75%;
+  border: 1px solid #b8cde1;
+  border-radius: 3px;
+  background: #dceeff;
+  color: #1452a0;
+  font: 700 clamp(6px, .7vw, 9px)/1 'DM Sans', sans-serif;
+}
+
+.washer-dial {
+  width: 13%;
+  aspect-ratio: 1;
+  margin-left: auto;
+  border: 2px solid #afc5da;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #c6d9eb 68%, #8da9c5);
+  box-shadow: 0 1px 2px #123b6633;
+}
+
+.washer-door {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  width: 76%;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1px solid #adbed2;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff, #d7e4f2);
+  box-shadow: 0 3px 7px #183b6333, inset 0 0 0 3px #f9fcff;
+  transform: translateX(-50%);
+}
+
+.washer-glass {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #113b71;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 25%, #6eb5ea 0 7%, transparent 8%), radial-gradient(circle at 50% 56%, #2872b8 0 49%, #174c88 72%, #0d3465 100%);
+  box-shadow: inset 0 0 0 2px #8bc7f2, inset 0 0 18px #071e3b88;
+}
+
+.washer-load {
+  position: absolute;
+  inset: 18%;
+  transform: rotate(-15deg);
+  transform-origin: center;
+}
+
+.garment {
+  position: absolute;
+  display: block;
+  border: 1px solid #ffffff5c;
+  box-shadow: inset 0 2px 3px #ffffff45, 0 2px 4px #0c2b4e55;
+}
+
+.garment-blue {
+  left: 4%; bottom: 7%; width: 53%; height: 57%;
+  border-radius: 9px 13px 8px 10px;
+  background: linear-gradient(135deg, #f1fbff, #95c8eb 52%, #5b9fd1);
+  transform: rotate(-20deg);
+}
+
+.garment-cream {
+  right: 5%; bottom: 2%; width: 48%; height: 45%;
+  border-radius: 12px 8px 11px 7px;
+  background: linear-gradient(145deg, #fff3d5, #e8c98d 70%, #ceaa68);
+  transform: rotate(23deg);
+}
+
+.garment-gold {
+  left: 25%; top: 0; width: 50%; height: 43%;
+  border-radius: 8px 11px 7px 12px;
+  background: linear-gradient(145deg, #f2a99c, #d96d6b 72%, #a94752);
+  transform: rotate(8deg);
+}
+
+.wash-bubble {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  aspect-ratio: 1;
+  border: 1px solid #e9f8ffb0;
+  border-radius: 50%;
+  background: #dff5ff66;
+  opacity: 0;
+}
+
+.bubble-one { left: 20%; bottom: 22%; }
+.bubble-two { left: 72%; bottom: 30%; width: 5px; }
+.bubble-three { left: 57%; bottom: 13%; width: 4px; }
+
+.washer-base {
+  position: absolute;
+  left: 22%; right: 22%; bottom: 7%;
+  height: 2px;
+  border-radius: 2px;
+  background: #b8cbe0;
+  box-shadow: 0 2px 0 #fff;
+}
+
+.art-tag {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  padding: 7px 10px;
+  background: #fffdf8;
+  color: #0b397f;
+  font: 800 8px/1 'DM Sans', sans-serif;
+  letter-spacing: .14em;
+  transform: rotate(-4deg);
+  transition: transform 400ms ease, box-shadow 400ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .banner-art:hover .washer {
+    transform: translateY(-4px) scale(1.035);
+    box-shadow: 0 21px 34px #062c6348, inset -5px -4px 10px #a8c2dc55, inset 3px 3px 8px #fff;
+  }
+
+  .banner-art:hover .washer-load {
+    animation: laundry-tumble 1.15s cubic-bezier(.45,.05,.55,.95) infinite;
+  }
+
+  .banner-art:hover .wash-bubble {
+    animation: wash-bubble-rise 1.8s ease-in infinite;
+  }
+
+  .banner-art:hover .bubble-two { animation-delay: .35s; }
+  .banner-art:hover .bubble-three { animation-delay: .7s; }
+
+  .banner-art:hover .art-tag {
+    transform: translateY(-4px) rotate(-2deg);
+    box-shadow: 0 5px 14px #082c6330;
+  }
+}
+
+.banner-art.is-spinning .washer {
+  transform: translateX(var(--washer-shift)) translateY(-4px) scale(1.035);
+  box-shadow: 0 21px 34px #062c6348, inset -5px -4px 10px #a8c2dc55, inset 3px 3px 8px #fff;
+}
+
+.banner-art.is-spinning .washer-load { animation: laundry-tumble 1.15s cubic-bezier(.45,.05,.55,.95) infinite; }
+.banner-art.is-spinning .wash-bubble { animation: wash-bubble-rise 1.8s ease-in infinite; }
+.banner-art.is-spinning .bubble-two { animation-delay: .35s; }
+.banner-art.is-spinning .bubble-three { animation-delay: .7s; }
+.banner-art.is-spinning .art-tag { transform: translateY(-4px) rotate(-2deg); box-shadow: 0 5px 14px #082c6330; }
+.washer:focus-visible { outline: 3px solid #f1c873; outline-offset: 4px; }
+
+@keyframes laundry-tumble {
+  0% { transform: rotate(-15deg) translateY(0) scale(.96); }
+  45% { transform: rotate(150deg) translateY(-2px) scale(1.02); }
+  100% { transform: rotate(345deg) translateY(0) scale(.96); }
+}
+
+@keyframes wash-bubble-rise {
+  0% { opacity: 0; transform: translateY(5px) scale(.7); }
+  35% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(-22px) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .washer, .art-tag { transition: none; }
+  .banner-art:hover .washer-load,
+  .banner-art:hover .wash-bubble,
+  .banner-art.is-spinning .washer-load,
+  .banner-art.is-spinning .wash-bubble { animation: none; }
+}
+
+@media (max-width:680px) {
+.top-shortcuts { gap: 4px; }
+  .top-shortcut { width: 34px; height: 34px; min-height: 34px; justify-content: center; padding: 3px; border-radius: 8px; }
+  .top-shortcut-label { display: none; }
+  .top-shortcut-icon { width: 25px; height: 25px; background: #e5f0ff; }
+}
+
+/* Ukuran banner beranda pegawai bagian depan. */
+.banner {
+  min-height: 216px;
+  grid-template-columns: 1.1fr .9fr;
+  border-radius: 8px;
+  border: 1px solid #082c63;
+  background: #0b397f;
+  box-shadow: 5px 5px 0 #e5bd70;
+}
+
+@media (max-width:680px) {
+.banner {
+    min-height: 220px;
+    border-radius: 7px;
+    box-shadow: 3px 4px 0 #e5bd70;
+  }
+
+  .banner-copy { padding: 22px 19px; pointer-events: none; }
+  .banner-copy .btn { pointer-events: auto; }
+  .banner-art { position: absolute; inset: 0 0 0 48%; opacity: .84; touch-action: manipulation; }
+  .washer { --washer-shift: -12px; width: clamp(112px, 43%, 154px); }
+  .art-tag { right: 12px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 7px; font-size: 6px; letter-spacing: .08em; white-space: nowrap; }
+  .banner-art::before { width: 142px; border-width: 9px; }
+  .banner-art::after { right: 9px; bottom: 12px; font-size: 7px; }
+}
+

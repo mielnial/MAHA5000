@@ -1,0 +1,221 @@
+/* Gaya khusus owner. */
+
+.stat.cash-deficit { border-color: #e7b4a9; background: #fff8f6 }
+.stat.cash-deficit .stat-label,
+.stat.cash-deficit .stat-value,
+.stat.cash-deficit .stat-foot { color: #96382e }
+.stat.cash-deficit .stat-label,
+.stat.cash-deficit .stat-foot { font-weight: 800 }
+.stat.cash-deficit .stat-icon { background: var(--red); color: #fff }
+.stat.cash-positive { border-color: #c6dafa; background: #f7faff }
+.stat.cash-positive .stat-label,
+.stat.cash-positive .stat-value { color: var(--green2) }
+.cash-alert-banner { display: flex; align-items: flex-start; gap: 11px; margin: -2px 0 14px; padding: 13px 15px; border: 1px solid #e7b4a9; border-radius: 13px; background: #fff2ef; color: #8e3028 }
+.cash-alert-symbol { flex: 0 0 25px; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: var(--red); color: #fff; font-size: 15px; font-weight: 800 }
+.cash-alert-banner strong { display: block; font-size: 12px }
+.cash-alert-banner p { margin: 3px 0 0; font-size: 11px; line-height: 1.45 }
+@media(max-width:680px) { .cash-alert-banner { padding: 11px 12px; gap: 9px } .cash-alert-banner strong { font-size: 11px } .cash-alert-banner p { font-size: 10px } }
+
+.range-controls {
+    display: flex;
+    align-items: end;
+    gap: 7px;
+    flex-wrap: wrap
+}
+
+.range-controls label {
+    display: grid;
+    gap: 3px;
+    font-size: 8px;
+    color: var(--muted);
+    font-weight: 700
+}
+
+.range-controls input {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+    padding: 8px;
+    font: 10px 'DM Sans', sans-serif;
+    color: var(--green)
+}
+
+.range-controls .btn {
+    padding: 9px 11px;
+    font-size: 10px
+}
+
+.range-controls .text-btn {
+    font-size: 9px
+}
+
+.invite-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 22px 25px;
+    background: var(--green);
+    color: white;
+    overflow: hidden;
+    position: relative
+}
+
+.invite-card p {
+    font-size: 10px;
+    color: #d5e7ff;
+    max-width: 440px;
+    line-height: 1.55;
+    margin: 7px 0 13px
+}
+
+.invite-code {
+    font: 800 clamp(28px, 4vw, 40px) Manrope, sans-serif;
+    letter-spacing: .12em;
+    margin-top: 9px
+}
+
+.invite-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap
+}
+
+.invite-illustration {
+    height: 95px;
+    width: 115px;
+    border-radius: 22px;
+    background: #ffffff16;
+    border: 1px solid #ffffff35;
+    color: #f1dfbd;
+    display: grid;
+    place-items: center;
+    font-size: 38px;
+    transform: rotate(5deg);
+    position: relative;
+    margin-right: 20px
+}
+
+.invite-illustration span {
+    position: absolute;
+    right: -8px;
+    top: -8px;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    background: #c34b3c;
+    color: white;
+    font-size: 11px;
+    font-weight: 800
+}
+
+@media(max-width:680px) {
+    .range-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%
+    }
+
+    .range-controls label {
+        min-width: 0
+    }
+
+    .range-controls input {
+        width: 100%;
+        min-width: 0
+    }
+
+    .range-controls .btn {
+        grid-column: 1
+    }
+
+    .range-controls .text-btn {
+        grid-column: 2;
+        grid-row: 2
+    }
+
+    .invite-card {
+        padding: 17px;
+        align-items: flex-start
+    }
+
+    .invite-illustration {
+        width: 65px;
+        height: 65px;
+        font-size: 27px;
+        margin: 15px 5px 0 0;
+        flex: 0 0 auto
+    }
+
+    .invite-card p {
+        max-width: 260px
+    }
+
+    .invite-code {
+        font-size: 26px
+    }
+
+    .invite-actions .btn {
+        font-size: 10px;
+        padding: 10px
+    }
+}
+
+.report-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+}
+
+.report-columns .table {
+    min-width: 0;
+    table-layout: fixed
+}
+
+.report-columns .table th,
+.report-columns .table td {
+    white-space: normal;
+    overflow-wrap: anywhere
+}
+
+.report-columns .table th:first-child {
+    width: 28%
+}
+
+.report-columns .table th:last-child {
+    width: 27%
+}
+
+@media(max-width:980px) {
+    .report-columns {
+        grid-template-columns: minmax(0, 1fr)
+    }
+}
+
+/* Countdown ring for the rotating employee invitation code */
+.invite-timer-wrap { width: 110px; height: 110px; transform: none; background: transparent; border-color: transparent; margin-right: 20px }
+.invite-countdown-ring { width: 86px; height: 86px; display: grid; place-items: center; position: relative; isolation: isolate }
+.invite-countdown-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; z-index: 0; pointer-events: none }
+.invite-ring-track, .invite-ring-progress { fill: none; stroke-width: 7 }
+.invite-ring-track { stroke: #ffffff35 }
+.invite-ring-progress { stroke: #e9c98d; stroke-linecap: round; stroke-dasharray: 270.18; transition: stroke-dashoffset .25s linear }
+.invite-ring-center { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; line-height: 1 }
+.invite-illustration .invite-ring-value { position: static; inset: auto; width: auto; height: auto; display: block; padding: 0; border-radius: 0; background: transparent; color: white; font: 800 23px/1.1 Manrope, sans-serif; box-shadow: none }
+.invite-ring-center small { position: static; color: #d5e7ff; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px }
+@media(max-width:760px) { .invite-timer-wrap { width: 76px; height: 76px; margin: 8px 0 0 4px } .invite-countdown-ring { width: 70px; height: 70px } .invite-illustration .invite-ring-value { font-size: 19px } }
+
+@media(max-width:680px) {
+.range-controls #applyRange {
+        grid-column: 1;
+        grid-row: 2
+    }
+
+    .range-controls #resetRange {
+        grid-column: 2;
+        grid-row: 2
+    }
+
+    .range-controls .btn {
+        min-height: 36px
+    }
+}
