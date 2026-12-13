@@ -8,6 +8,6 @@ class OwnerDashboardController extends Controller
 {
     public function index(): view
     {
-        return view('owner.dashboard');
+        return view('larisma');
     }
 }

@@ -17,51 +17,9 @@ use Illuminate\View\View;
 
 class StokController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $search = trim($request->string('q')->toString());
-        $lowStockOnly = $request->query('stok') === 'menipis';
-        $stockColumns = [
-            'id_barang',
-            'nama_barang',
-            'stok_minimum',
-            'stok_tersedia',
-            'satuan',
-            'kode_barang',
-        ];
-
-        $barangQuery = BarangStok::query()
-            ->select($stockColumns)
-            ->orderBy('nama_barang');
-
-        if ($search !== '') {
-            $barangQuery->where(function ($query) use ($search): void {
-                $query->where('nama_barang', 'like', "%{$search}%")
-                    ->orWhere('kode_barang', 'like', "%{$search}%");
-            });
-        }
-
-        if ($lowStockOnly) {
-            $barangQuery->whereColumn('stok_tersedia', '<=', 'stok_minimum');
-        }
-
-        return view('stok', [
-            'barang' => $barangQuery->paginate(12)->withQueryString(),
-            'barangPilihan' => BarangStok::query()
-                ->select($stockColumns)
-                ->orderBy('nama_barang')
-                ->get(),
-            'jumlahBarang' => BarangStok::query()->count(),
-            'jumlahMenipis' => BarangStok::query()
-                ->whereColumn('stok_tersedia', '<=', 'stok_minimum')
-                ->count(),
-            'pegawai' => Pegawai::query()
-                ->where('status_aktif', true)
-                ->orderBy('nama')
-                ->get(['id_pegawai', 'nama']),
-            'search' => $search,
-            'lowStockOnly' => $lowStockOnly,
-        ]);
+        return view('larisma');
     }
 
     public function stockData(): JsonResponse

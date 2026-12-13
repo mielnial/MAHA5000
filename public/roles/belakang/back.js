@@ -1,13 +1,75 @@
 // Tampilan dan aturan layar staf bagian belakang. Shared state/helpers berada di app.js.
 function backHome() { const low = state.stock.filter(item => item.qty <= item.min).length; return header('Ruang staf bagian belakang', 'Fokus kerja: proses cucian dan kelola barang persediaan.', '<span class="pill"><i class="dot"></i> Staf belakang</span>') + '<div class="grid stats">' + stat('Antrean belum selesai', state.backOrders.filter(o => o.status !== 'Sudah Diambil').length, '◉', 'Pesanan untuk diproses') + stat('Sedang diproses', state.backOrders.filter(o => o.status === 'Diproses').length, '◌', 'Pekerjaan berjalan', 'gold') + stat('Barang menipis', low, '!', 'Periksa kebutuhan stok', low ? 'red' : 'green') + '</div><div class="quick-actions back-actions"><button class="quick" data-view="operations"><div class="qi">' + serviceGroupArtwork('Kiloan') + '</div><strong>Proses cucian</strong><span>Perbarui status cucian</span></button><button class="quick" data-view="stock"><div class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div><strong>Kelola persediaan</strong><span>Catat barang masuk dan pemakaian</span></button></div>' + ordersPanel(state.backOrders.filter(o => o.status !== 'Sudah Diambil').slice(0, 4)); }
-function backOperations() { let list = state.backOrders.filter(o => o.status !== 'Sudah Diambil'); return header('Ruang operasional', 'Daftar kerja staf bagian belakang: proses cucian, cek stok, dan catat kebutuhan.', '<span class="pill">Staf bagian belakang</span>') + '<article class="card panel"><div class="panel-head"><div><h3>Antrean kerja laundry</h3><p>Perbarui tahap dari pesanan masuk sampai siap diambil.</p></div><button class="btn soft" data-view="stock">▧ Buka stok</button></div><div class="table-wrap"><table class="table"><thead><tr><th>Pesanan</th><th>Layanan</th><th>Masuk</th><th>Status</th><th>Ubah status</th></tr></thead><tbody>' + list.map(o => '<tr><td>' + esc(o.name) + '<br><span class="tiny muted">' + o.id + '</span></td><td>' + itemsSummary(o) + '</td><td>' + o.date + '</td><td><span class="status ' + sclass(o.status) + '">' + o.status + '</span></td><td><select class="select change-status" data-id="' + o.id + '"><option ' + (o.status === 'Baru Masuk' ? 'selected' : '') + '>Baru Masuk</option><option ' + (o.status === 'Diproses' ? 'selected' : '') + '>Diproses</option><option ' + (o.status === 'Siap Diambil' ? 'selected' : '') + '>Siap Diambil</option><option>Sudah Diambil</option></select></td></tr>').join('') + '</tbody></table></div></article>' }
+function backOperations() {
+    const list = state.backOrders.filter(order => order.status !== 'Sudah Diambil');
+    const rows = list.length ? list.map(order => '<tr><td>' + esc(order.name) + '<br><span class="tiny muted">' + esc(order.id) + '</span></td><td>' + itemsSummary(order) + '</td><td>' + esc(order.date) + '</td><td><span class="status ' + sclass(order.status) + '">' + esc(order.status) + '</span></td><td><select class="select change-status" data-id="' + esc(order.id) + '" aria-label="Ubah status pesanan ' + esc(order.id) + '"><option ' + (order.status === 'Baru Masuk' ? 'selected' : '') + '>Baru Masuk</option><option ' + (order.status === 'Diproses' ? 'selected' : '') + '>Diproses</option><option ' + (order.status === 'Siap Diambil' ? 'selected' : '') + '>Siap Diambil</option><option ' + (order.status === 'Sudah Diambil' ? 'selected' : '') + '>Sudah Diambil</option></select></td></tr>').join('') : '<tr><td colspan="5"><div class="empty">Belum ada antrean pesanan di database.</div></td></tr>';
+    return header('Ruang operasional', 'Daftar kerja staf bagian belakang: proses cucian, cek stok, dan catat kebutuhan.', '<span class="pill">Staf bagian belakang</span>') + '<article class="card panel"><div class="panel-head"><div><h3>Antrean kerja laundry</h3><p>Perubahan status tersimpan ke database dan terlihat oleh pegawai depan.</p></div><button class="btn soft" data-view="stock">▧ Buka stok</button></div><div class="table-wrap"><table class="table"><thead><tr><th>Pesanan</th><th>Layanan</th><th>Masuk</th><th>Status</th><th>Ubah status</th></tr></thead><tbody>' + rows + '</tbody></table></div></article>';
+}
 function backStock() {
     let cards = state.stock.map(s => '<article class="card stock-item ' + (s.qty <= s.min ? 'stock-alert' : '') + '"><div class="stock-top"><span class="stock-emoji" aria-hidden="true">' + stockArtwork(s) + '</span><span class="pill ' + (s.qty <= s.min ? 'blink' : '') + '">' + (s.qty <= s.min ? 'Menipis' : 'Tersedia') + '</span></div><div class="tiny muted">' + s.code + '</div><h4>' + s.name + '</h4><div class="qty">' + s.qty + ' <span class="tiny muted">' + s.unit + '</span></div><div class="' + (s.qty <= s.min ? 'low' : 'tiny muted') + '">' + (s.qty <= s.min ? 'Perlu restok · batas ' + s.min + ' ' + s.unit : 'Batas minimum ' + s.min + ' ' + s.unit) + '</div><button class="btn primary stock-action" data-use="' + s.id + '">Catat stok keluar</button></article>').join(''); let batchRows = state.stock.flatMap(s => s.batches.map(b => '<tr><td>' + b.boughtISO + '</td><td>' + s.code + ' · ' + s.name + '</td><td>' + b.qty + ' ' + s.unit + '</td><td>' + b.remaining + ' ' + s.unit + '</td><td>' + fmt(b.unitPrice) + '</td></tr>')).join(''); return header('Stok & belanja kebutuhan', 'Kode barang tetap; harga dicatat per pembelian, jadi harga lama tidak tertimpa.', '<button class="btn primary" id="buyBtn">＋ Catat pembelian</button>') + '<div class="grid stock-grid">' + cards + '</div><article class="card panel" style="margin-top:14px"><div class="panel-head"><div><h3>Sisa stok per harga beli</h3><p>Pemakaian stok mengurangi batch yang paling lama lebih dulu.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal masuk</th><th>Kode / Barang</th><th>Jumlah awal</th><th>Sisa batch</th><th>Harga per unit</th></tr></thead><tbody>' + batchRows + '</tbody></table></div></article><article class="card panel" style="margin-top:13px"><div class="panel-head"><div><h3>Pembelian terakhir</h3><p>Harga beli tersimpan pada tiap transaksi.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Kode / Barang</th><th>Jumlah</th><th>Harga satuan</th><th>Total uang keluar</th></tr></thead><tbody>' + state.expenses.map(e => '<tr><td>' + e.dateISO + '</td><td>' + e.code + '<br>' + e.item + '</td><td>' + e.qty + '</td><td>' + fmt(e.unitPrice || 0) + '</td><td>' + fmt(e.total) + '</td></tr>').join('') + '</tbody></table></div></article>'
 }
-function backBind() { document.querySelectorAll('.change-status').forEach(s => s.onchange = () => { let o = state.backOrders.find(x => x.id === s.dataset.id); if (!o) return; let previousStatus = o.status; o.status = s.value; if (o.status === 'Sudah Diambil' && previousStatus !== 'Sudah Diambil') o.pickedUpISO = todayISO(); else if (o.status !== 'Sudah Diambil') delete o.pickedUpISO; save(); render(); notify(o.status === 'Sudah Diambil' ? 'Pesanan ditandai sudah diambil pada ' + pickupDateLabel(o).replace(/<[^>]*>/g, '').replace(/^Diambil /, '') + '.' : 'Status pesanan diperbarui.') }); document.querySelectorAll('[data-use]').forEach(b => b.onclick = () => useStock(b.dataset.use));['buyBtn', 'buyBtn2'].forEach(id => { let b = document.querySelector('#' + id); if (b) b.onclick = purchaseDialog }); }
+function backBind() {
+    document.querySelectorAll('.change-status').forEach(select => {
+        select.onchange = async () => {
+            const order = state.backOrders.find(item => String(item.id) === select.dataset.id);
+            if (!order) return;
+
+            if (window.LarismaLaravel?.orderStatusUrl) {
+                const previousStatus = order.status;
+                select.disabled = true;
+                try {
+                    const url = window.LarismaLaravel.orderStatusUrl.replace('__ORDER_ID__', encodeURIComponent(order.id));
+                    const response = await fetch(url, {
+                        method: 'PATCH',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': window.LarismaLaravel.csrfToken || '',
+                        },
+                        body: JSON.stringify({ status: select.value }),
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.errors ? Object.values(result.errors).flat().join(' ') : result.message || 'Status gagal diperbarui.');
+                    order.status = result.status;
+                    await loadOrdersFromLaravel();
+                    render();
+                    notify(result.message || 'Status pesanan berhasil diperbarui.');
+                } catch (error) {
+                    select.value = previousStatus;
+                    select.disabled = false;
+                    notify(error.message || 'Status pesanan gagal diperbarui.');
+                }
+                return;
+            }
+
+            const previousStatus = order.status;
+            order.status = select.value;
+            if (order.status === 'Sudah Diambil' && previousStatus !== 'Sudah Diambil') order.pickedUpISO = todayISO();
+            else if (order.status !== 'Sudah Diambil') delete order.pickedUpISO;
+            save();
+            render();
+            notify(order.status === 'Sudah Diambil' ? 'Pesanan ditandai sudah diambil pada ' + pickupDateLabel(order).replace(/<[^>]*>/g, '').replace(/^Diambil /, '') + '.' : 'Status pesanan diperbarui.');
+        };
+    });
+    document.querySelectorAll('[data-use]').forEach(button => button.onclick = () => useStock(button.dataset.use));
+    ['buyBtn', 'buyBtn2'].forEach(id => { const button = document.querySelector('#' + id); if (button) button.onclick = purchaseDialog; });
+}
 let stockApiLoaded = false;
 let stockApiLoading = false;
 let stockEmployeeId = null;
+let ordersApiLoaded = false;
+let ordersApiLoading = false;
+
+async function loadOrdersFromLaravel() {
+    const response = await fetch(window.LarismaLaravel.operationsDataUrl, {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Gagal membaca antrean pesanan.');
+    state.backOrders = data.orders || [];
+}
 
 async function loadStockFromLaravel() {
     const response = await fetch('/belakang/stok/data', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
@@ -37,16 +99,23 @@ async function saveStockToLaravel(url, payload) {
 }
 
 async function backAfterRender() {
-    if (state.user?.role !== 'back' || state.view !== 'stock' || stockApiLoaded || stockApiLoading) return;
-    stockApiLoading = true;
-    try {
-        await loadStockFromLaravel();
-        stockApiLoaded = true;
+    if (!window.LarismaLaravel || state.user?.role !== 'back') return;
+    const pending = [];
+    if (!ordersApiLoaded && !ordersApiLoading) {
+        ordersApiLoading = true;
+        pending.push(loadOrdersFromLaravel().then(() => { ordersApiLoaded = true; }).catch(error => {
+            notify('Antrean belum bisa dimuat dari Laravel: ' + error.message);
+        }).finally(() => { ordersApiLoading = false; }));
+    }
+    if (!stockApiLoaded && !stockApiLoading) {
+        stockApiLoading = true;
+        pending.push(loadStockFromLaravel().then(() => { stockApiLoaded = true; }).catch(error => {
+            notify('Stok belum bisa dimuat dari Laravel: ' + error.message);
+        }).finally(() => { stockApiLoading = false; }));
+    }
+    if (pending.length) {
+        await Promise.all(pending);
         render();
-    } catch (error) {
-        notify('Stok belum bisa dimuat dari Laravel: ' + error.message);
-    } finally {
-        stockApiLoading = false;
     }
 }
 
