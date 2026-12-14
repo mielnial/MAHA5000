@@ -130,7 +130,7 @@ Route::prefix('owner')
         EnsureRole::class.':owner',
     ])
     ->group(function (): void {
-        Route::get('/transaksi', [OwnerDashboardController::class, 'index'])->name('transactions');
+        Route::get('/transaksi', [OwnerDashboardController::class, 'transactions'])->name('transactions');
         Route::get('/pengeluaran', [OwnerDashboardController::class, 'index'])->name('expenses');
         Route::get('/laporan', [OwnerDashboardController::class, 'index'])->name('reports');
         Route::get('/pegawai', [OwnerDashboardController::class, 'index'])->name('staff');
