@@ -90,7 +90,7 @@
 <main class="stock-shell">
     <div class="stock-topbar">
         <a class="brand" href="{{ route('belakang.stok.index') }}">LARISMA LAUNDRY</a>
-        <a class="back-link" href="{{ route('home') }}">Kembali ke halaman utama</a>
+        <a class="back-link" href="{{ route('belakang.home') }}">Kembali ke halaman utama</a>
     </div>
 
     <section class="stock-heading">

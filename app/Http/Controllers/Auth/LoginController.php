@@ -29,7 +29,14 @@ class LoginController extends Controller
 
         $credentials['status_aktif'] = true;
 
-        if (! Auth::attempt($credentials)) {
+        $remember = $request->boolean('remember');
+
+        if ($remember) {
+            // Keep the persistent login cookie bounded to 30 days.
+            Auth::guard()->setRememberDuration(30 * 24 * 60);
+        }
+
+        if (! Auth::attempt($credentials, $remember)) {
             return back()
                 ->withErrors([
                     'username' => 'Username atau kata sandi salah, atau akun tidak aktif.',
@@ -101,7 +108,7 @@ class LoginController extends Controller
             return redirect()->route('belakang.stok.index');
         }
 
-        return redirect()->route('home');
+        return redirect()->route('depan.home');
     }
 
     public function updateProfile(Request $request): JsonResponse

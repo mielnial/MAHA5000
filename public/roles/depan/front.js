@@ -77,10 +77,18 @@ function frontPaymentSelect(o) {
   return '<select class="select payment-select" data-payment-id="' + esc(o.id) + '" aria-label="Status pembayaran ' + esc(o.name) + '"><option value="Tunai" ' + (current === 'Tunai' ? 'selected' : '') + '>Lunas · Tunai</option><option value="QRIS" ' + (current === 'QRIS' ? 'selected' : '') + '>Lunas · QRIS</option><option value="Transfer" ' + (current === 'Transfer' ? 'selected' : '') + '>Lunas · Transfer</option><option value="Belum bayar" ' + (current === 'Belum bayar' ? 'selected' : '') + '>Belum dibayar</option></select>';
 }
 
+function frontOrderStatusControl(o) {
+  const paid = Number(o.paid || 0) >= Number(o.total || 0);
+  const pickupAction = o.status === 'Siap Diambil'
+    ? '<button class="front-pickup-action" type="button" data-pickup="' + esc(o.id) + '" ' + (paid ? '' : 'disabled title="Lunasi pesanan sebelum diserahkan kepada pelanggan."') + '>Tandai sudah diambil</button>' + (paid ? '' : '<small class="front-pickup-hint">Lunasi pembayaran dulu untuk mengaktifkan.</small>')
+    : '';
+  return '<div class="order-status-cell"><span class="status ' + sclass(o.status) + '">' + esc(o.status) + '</span>' + pickupDateLabel(o) + pickupAction + '</div>';
+}
+
 function frontEmployeeOrderRows(arr) {
   return arr.length
-    ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td>' + frontPaymentSelect(o) + '</td><td><div class="front-row-actions"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></div></td></tr>').join('')
-    : '<tr><td colspan="6"><div class="empty">Tidak ada pesanan yang cocok dengan filter.</div></td></tr>';
+    ? arr.map(o => '<tr><td data-label="Pelanggan / ID nota"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td data-label="Layanan"><div class="front-service-list">' + itemsSummary(o) + '</div></td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status cucian">' + frontOrderStatusControl(o) + '</td><td data-label="Pembayaran">' + frontPaymentSelect(o) + '</td><td data-label="Detail"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button></td><td data-label="Nota"><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
+    : '<tr><td colspan="7"><div class="empty">Tidak ada pesanan yang cocok dengan filter.</div></td></tr>';
 }
 
 function getFilteredFrontOrders() {
@@ -172,9 +180,9 @@ function frontOrders() {
     hasRange = Boolean(dateFrom || dateTo),
     arr = getFilteredFrontOrders();
   return header('Daftar pesanan', 'Cari nama, no. HP, nomor nota, atau filter berdasarkan rentang tanggal dan status.', '<button class="btn primary" data-view="cashier">＋ Pesanan baru</button>') +
-    '<article class="card panel"><div class="toolbar front-toolbar"><div class="search"><input id="searchOrder" value="' + esc(q) + '" placeholder="Cari pelanggan, no. HP, atau nomor nota..."></div><div class="front-date-filter"><label class="tiny muted" for="filterDateFrom">Dari</label><input type="date" id="filterDateFrom" value="' + esc(dateFrom) + '" aria-label="Tanggal mulai"><label class="tiny muted" for="filterDateTo">s/d</label><input type="date" id="filterDateTo" value="' + esc(dateTo) + '" aria-label="Tanggal akhir">' + (hasRange ? '<button type="button" class="text-btn" id="clearFilterDate">Reset</button>' : '') + '</div><div class="tabs">' +
+    '<article class="card panel front-orders-panel"><div class="toolbar front-toolbar front-orders-toolbar"><div class="search front-order-search"><input id="searchOrder" value="' + esc(q) + '" placeholder="Cari pelanggan, no. HP, atau nomor nota..."></div><div class="front-date-filter"><label class="tiny muted" for="filterDateFrom">Dari</label><input type="date" id="filterDateFrom" value="' + esc(dateFrom) + '" aria-label="Tanggal mulai"><label class="tiny muted" for="filterDateTo">Sampai</label><input type="date" id="filterDateTo" value="' + esc(dateTo) + '" aria-label="Tanggal akhir">' + (hasRange ? '<button type="button" class="text-btn" id="clearFilterDate">Reset tanggal</button>' : '') + '</div><div class="tabs front-order-tabs">' +
     ['Semua', 'Baru Masuk', 'Diproses', 'Siap Diambil', 'Sudah Diambil', 'Belum Lunas'].map(x => '<button type="button" class="' + (f === x ? 'active' : '') + '" data-filter="' + x + '">' + x + '</button>').join('') +
-    '</div></div><div class="front-order-count tiny muted" id="frontOrderCount">Menampilkan ' + arr.length + ' dari ' + state.frontOrders.length + ' pesanan</div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID nota</th><th>Layanan</th><th>Total</th><th>Status cucian</th><th>Pembayaran</th><th>Aksi</th></tr></thead><tbody id="orderBody">' +
+    '</div></div><div class="front-order-count tiny muted" id="frontOrderCount">Menampilkan ' + arr.length + ' dari ' + state.frontOrders.length + ' pesanan</div><div class="table-wrap"><table class="table front-orders-table"><colgroup><col><col><col><col><col><col><col></colgroup><thead><tr><th rowspan="2">Pelanggan / ID nota</th><th rowspan="2">Layanan</th><th rowspan="2">Total</th><th rowspan="2">Status cucian</th><th rowspan="2">Pembayaran</th><th colspan="2" class="front-actions-heading">Aksi</th></tr><tr><th>Detail</th><th>Nota</th></tr></thead><tbody id="orderBody">' +
     frontEmployeeOrderRows(arr) +
     '</tbody></table></div></article>';
 }
@@ -241,7 +249,34 @@ function frontBind() {
 
   const viewRoot = document.querySelector('#view');
   if (viewRoot) {
-    viewRoot.addEventListener('click', e => {
+    viewRoot.addEventListener('click', async e => {
+      const pickupBtn = e.target.closest('[data-pickup]');
+      if (pickupBtn) {
+        const orderId = pickupBtn.dataset.pickup;
+        const order = state.frontOrders.find(item => String(item.id) === String(orderId));
+        if (!order) return;
+        if (Number(order.paid || 0) < Number(order.total || 0)) {
+          notify('Lunasi pesanan sebelum menandai sudah diambil.');
+          return;
+        }
+        pickupBtn.disabled = true;
+        try {
+          const result = await requestFrontApi('/depan/pesanan/' + encodeURIComponent(orderId) + '/status', 'PATCH', {
+            status_pesanan: 'Sudah Diambil',
+          });
+          if (result.order) {
+            const index = state.frontOrders.findIndex(item => String(item.id) === String(orderId));
+            if (index !== -1) state.frontOrders[index] = result.order;
+          }
+          save();
+          render();
+          notify(result.message || 'Pesanan ditandai sudah diambil pelanggan.');
+        } catch (error) {
+          pickupBtn.disabled = false;
+          notify(error.message || 'Status pengambilan gagal diperbarui.');
+        }
+        return;
+      }
       let detailBtn = e.target.closest('[data-detail]');
       if (detailBtn) {
         let order = state.frontOrders.find(item => String(item.id) === detailBtn.dataset.detail);

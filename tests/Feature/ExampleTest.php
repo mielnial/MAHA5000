@@ -10,10 +10,10 @@ class ExampleTest extends TestCase
     /**
      * A basic test example.
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_guest_is_redirected_to_login_from_the_staff_homepage(): void
     {
-        $response = $this->get('/');
+        $response = $this->followingRedirects()->get('/');
 
-        $response->assertStatus(200);
+        $response->assertOk()->assertSee('Masuk ke ruang kerja');
     }
 }
