@@ -1,111 +1,134 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Transaksi Owner</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=owner-transaksi-1">
-    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-transaksi-1">
-</head>
-<body>
-    <main class="content">
-                <header class="page-head">
-            <p>Ruang Owner</p>
-            <h1>Transaksi Pesanan</h1>
-            <p>Lihat pesanan dan pembayaran yang dicatat pegawai.</p>
-            <a class="btn soft" href="{{ route('owner.dashboard') }}">Kembali ke ringkasan</a>
-        </header>
+@extends('owner.layout.owner')
 
-        <section aria-labelledby="transaksi-title">
-            <h2 id="transaksi-title">Daftar transaksi</h2>
+@section('title', 'Transaksi')
 
-            @if ($errors->any())
-                <div class="cash-alert-banner" role="alert">
-                    <span class="cash-alert-symbol">!</span>
-                    <div>
-                        <strong>Filter tidak valid</strong>
-                        <p>{{ $errors->first() }}</p>
-                    </div>
-                </div>
-            @endif
+@section('content')
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Larisma · Ruang Pemilik</div>
+            <h1>Transaksi</h1>
+            <p>Pembayaran pesanan yang tercatat pada tanggal pilihan.</p>
+        </div>
 
+        <div class="head-actions">
             <form class="range-controls" action="{{ route('owner.transactions') }}" method="GET">
-                <label for="tanggal_mulai">Dari tanggal</label>
-                <input
-                    id="tanggal_mulai"
-                    name="tanggal_mulai"
-                    type="date"
-                    value="{{ $tanggal_mulai }}"
-                >
-
-                <label for="tanggal_akhir">Sampai tanggal</label>
-                <input
-                    id="tanggal_akhir"
-                    name="tanggal_akhir"
-                    type="date"
-                    value="{{ $tanggal_akhir }}"
-                >
-                <label for="status_pembayaran">Status pembayaran</label>
-                <select id="status_pembayaran" name="status_pembayaran">
-                    <option value="">Semua status</option>
-                    <option value="Lunas" @selected($status_pembayaran === 'Lunas')>Lunas</option>
-                    <option value="DP" @selected($status_pembayaran === 'DP')>DP</option>
-                    <option value="Belum lunas" @selected($status_pembayaran === 'Belum lunas')>Belum Lunas</option>
-                </select>
+                <label>
+                    Dari
+                    <input id="tanggal_mulai" name="tanggal_mulai" type="date" value="{{ $tanggal_mulai }}">
+                </label>
+                <label>
+                    Sampai
+                    <input id="tanggal_akhir" name="tanggal_akhir" type="date" value="{{ $tanggal_akhir }}">
+                </label>
+                <label>
+                    Status bayar
+                    <select id="status_pembayaran" name="status_pembayaran" class="select">
+                        <option value="">Semua status</option>
+                        <option value="Lunas" @selected($status_pembayaran === 'Lunas')>Lunas</option>
+                        <option value="DP" @selected($status_pembayaran === 'DP')>DP</option>
+                        <option value="Belum lunas" @selected($status_pembayaran === 'Belum lunas')>Belum Lunas</option>
+                    </select>
+                </label>
                 <button class="btn soft" type="submit">Tampilkan</button>
-                <a class="btn soft" href="{{ route('owner.transactions') }}">Reset</a>
+                <a class="btn soft" href="{{ route('owner.transactions') }}">Bulan ini</a>
             </form>
+        </div>
+    </div>
 
+    @if ($errors->any())
+        <div class="cash-alert-banner" role="alert">
+            <span class="cash-alert-symbol">!</span>
+            <div>
+                <strong>Filter tidak valid</strong>
+                <p>{{ $errors->first() }}</p>
+            </div>
+        </div>
+    @endif
+
+    @php
+        $totalMasukTransaksi = (float) $pesanan->sum('jumlah_dibayar_owner');
+    @endphp
+
+    <div class="grid stats">
+        <article class="card stat">
+            <div class="stat-top">
+                <span class="stat-label">Uang masuk</span>
+                <span class="stat-icon green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M6.5 11h.01M17.5 16h.01" stroke-linecap="round"/></svg>
+                </span>
+            </div>
+            <div class="stat-value">Rp {{ number_format($totalMasukTransaksi, 0, ',', '.') }}</div>
+            <div class="stat-foot">Dari pembayaran pesanan</div>
+        </article>
+
+        <article class="card stat">
+            <div class="stat-top">
+                <span class="stat-label">Jumlah transaksi</span>
+                <span class="stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M6 3.5h9l3 3V21H6z"/><path d="M14.5 3.5V7H18M9 11h6m-6 3h6m-6 3h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+            </div>
+            <div class="stat-value">{{ $pesanan->count() }}</div>
+            <div class="stat-foot">Dalam rentang tanggal</div>
+        </article>
+    </div>
+
+    <article class="card panel">
+        <div class="panel-head">
+            <div>
+                <h3>Daftar transaksi pesanan</h3>
+                <p>Menampilkan detail layanan, status, dan nominal pembayaran.</p>
+            </div>
             <a
                 class="btn soft"
                 href="{{ route('owner.transactions.export', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
             >
                 Unduh CSV
             </a>
-            @if ($pesanan->isEmpty())
-                <p>Belum ada transaksi.</p>
-            @else
-                <div class="table-wrap">
-                    <table>
-                        <thead>
+        </div>
+
+        @if ($pesanan->isEmpty())
+            <p class="empty">Belum ada transaksi pada rentang ini.</p>
+        @else
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Pelanggan / ID</th>
+                            <th>Layanan</th>
+                            <th>Status Pesanan</th>
+                            <th>Status Bayar</th>
+                            <th>Uang Masuk</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pesanan as $item)
                             <tr>
-                                <th>Tanggal</th>
-                                <th>ID Pesanan</th>
-                                <th>Pelanggan</th>
-                                <th>Layanan</th>
-                                <th>Status Pesanan</th>
-                                <th>Status Bayar</th>
-                                <th>Sudah Dibayar</th>
-                                <th>Total</th>
+                                <td data-label="Tanggal">{{ $item->tanggal_masuk?->format('Y-m-d H:i') ?? '-' }}</td>
+                                <td data-label="Pelanggan / ID">
+                                    <strong>{{ $item->pemesan?->nama ?? '-' }}</strong><br>
+                                    <span class="tiny muted">{{ $item->id_pesanan }}</span>
+                                </td>
+                                <td data-label="Layanan">
+                                    @if ($item->detailPesanan->isNotEmpty())
+                                        @foreach ($item->detailPesanan as $detail)
+                                            {{ $detail->kategoriPesanan?->nama_kategori ?? 'Layanan' }} · {{ (float) $detail->jumlah }} {{ $detail->satuan }}@if (!$loop->last)<br>@endif
+                                        @endforeach
+                                    @else
+                                        {{ $item->kategoriPesanan?->nama_kategori ?? '-' }}
+                                    @endif
+                                </td>
+                                <td data-label="Status Pesanan">{{ $item->status_pesanan ?? '-' }}</td>
+                                <td data-label="Status Bayar">{{ $item->status_pembayaran ?? '-' }}</td>
+                                <td data-label="Uang Masuk">Rp {{ number_format($item->jumlah_dibayar_owner, 0, ',', '.') }}</td>
+                                <td data-label="Total">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($pesanan as $item)
-                                <tr>
-                                    <td>{{ $item->tanggal_masuk?->format('d/m/Y H:i') ?? '-' }}</td>
-                                    <td>{{ $item->id_pesanan }}</td>
-                                    <td>{{ $item->pemesan?->nama ?? '-' }}</td>
-                                    <td>
-                                        @if ($item->detailPesanan->isNotEmpty())
-                                            @foreach ($item->detailPesanan as $detail)
-                                                {{ $detail->kategoriPesanan?->nama_kategori ?? 'Layanan' }}
-                                                ({{ $detail->jumlah }} {{ $detail->satuan }})<br>
-                                            @endforeach
-                                        @else
-                                            {{ $item->kategoriPesanan?->nama_kategori ?? '-' }}
-                                        @endif
-                                    </td>
-                                    <td>{{ $item->status_pesanan ?? '-' }}</td>
-                                    <td>{{ $item->status_pembayaran ?? '-' }}</td>
-                                    <td>Rp {{ number_format($item->jumlah_dibayar_owner, 0, ',', '.') }}</td>
-                                    <td>Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </section>
-    </main>
-</body>
-</html>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </article>
+@endsection
