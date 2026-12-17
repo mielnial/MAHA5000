@@ -13,6 +13,12 @@ class OperasionalController extends Controller
 {
     private const META_MARKER = "\n---META---\n";
 
+    private const STATUS_ORDER = [
+        'Baru Masuk' => 0,
+        'Diproses' => 1,
+        'Siap Diambil' => 2,
+    ];
+
     public function orders(): JsonResponse
     {
         $orders = Pesanan::query()
@@ -108,17 +114,38 @@ class OperasionalController extends Controller
             'status' => ['required', 'string', Rule::in(['Baru Masuk', 'Diproses', 'Siap Diambil'])],
         ]);
 
-        $updated = DB::table('pesanan')
-            ->where('id_pesanan', $id)
-            ->update(['status_pesanan' => $validated['status']]);
+        $status = (string) $validated['status'];
+        $order = DB::transaction(function () use ($id, $status): ?object {
+            $order = DB::table('pesanan')
+                ->where('id_pesanan', $id)
+                ->lockForUpdate()
+                ->first(['id_pesanan', 'status_pesanan']);
 
-        if ($updated === 0 && ! DB::table('pesanan')->where('id_pesanan', $id)->exists()) {
+            if ($order === null) {
+                return null;
+            }
+
+            $currentStatus = (string) ($order->status_pesanan ?: 'Baru Masuk');
+            if (self::STATUS_ORDER[$status] < (self::STATUS_ORDER[$currentStatus] ?? 0)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Status cucian tidak bisa dimundurkan ke tahap sebelumnya.',
+                ]);
+            }
+
+            DB::table('pesanan')
+                ->where('id_pesanan', $id)
+                ->update(['status_pesanan' => $status]);
+
+            return $order;
+        });
+
+        if ($order === null) {
             throw ValidationException::withMessages(['pesanan' => 'Pesanan tidak ditemukan. Muat ulang antrean lalu coba lagi.']);
         }
 
         return response()->json([
             'message' => 'Status pesanan berhasil diperbarui.',
-            'status' => $validated['status'],
+            'status' => $status,
         ]);
     }
 }

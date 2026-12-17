@@ -24,6 +24,10 @@ class BackupController extends Controller
             'columns' => ['id_pesanan', 'id_pemesan', 'id_pegawai', 'id_kategori', 'metode_bayar', 'status_pembayaran', 'tanggal_masuk', 'status_pesanan', 'catatan', 'total'],
             'keys' => ['id_pesanan'],
         ],
+        'detail_pesanan' => [
+            'columns' => ['id_detail', 'id_pesanan', 'id_kategori', 'jumlah', 'satuan', 'tarif_saat_pesan', 'subtotal'],
+            'keys' => ['id_detail'],
+        ],
         'barang_stok' => [
             'columns' => ['id_barang', 'nama_barang', 'stok_minimum', 'stok_tersedia', 'satuan', 'kode_barang'],
             'keys' => ['id_barang'],
@@ -47,9 +51,9 @@ class BackupController extends Controller
     ];
 
     private const ROLE_TABLES = [
-        'front' => ['kategori_pesanan', 'pemesan', 'pesanan'],
+        'front' => ['kategori_pesanan', 'pemesan', 'pesanan', 'detail_pesanan'],
         'back' => ['barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok'],
-        'owner' => ['kategori_pesanan', 'pemesan', 'pesanan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok'],
+        'owner' => ['kategori_pesanan', 'pemesan', 'pesanan', 'detail_pesanan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok'],
     ];
 
     public function export(Request $request)
@@ -127,7 +131,7 @@ class BackupController extends Controller
         }
 
         DB::transaction(function () use ($tables): void {
-            foreach (['kategori_pesanan', 'pemesan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok', 'pesanan'] as $table) {
+            foreach (['kategori_pesanan', 'pemesan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok', 'pesanan', 'detail_pesanan'] as $table) {
                 if (! array_key_exists($table, $tables) || $tables[$table] === []) {
                     continue;
                 }

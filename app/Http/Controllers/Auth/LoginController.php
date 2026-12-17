@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -46,6 +47,22 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
         $request->session()->forget('work_area');
+
+        if ($remember) {
+            Cookie::queue(cookie(
+                'larisma_saved_username',
+                $credentials['username'],
+                60 * 24 * 365,
+                '/',
+                null,
+                $request->isSecure(),
+                true,
+                false,
+                'lax',
+            ));
+        } else {
+            Cookie::queue(Cookie::forget('larisma_saved_username'));
+        }
 
         if (Auth::user()->peran === 'owner') {
             return redirect()->route('owner.dashboard');

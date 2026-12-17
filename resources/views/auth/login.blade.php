@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#092f72">
     <title>Masuk — Larisma Laundry</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-register-2">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-register-3">
     <style>#registerModal[hidden] { display: none; }</style>
 </head>
 <body>
@@ -59,7 +59,7 @@
                             id="username"
                             name="username"
                             type="text"
-                            value="{{ old('username') }}"
+                            value="{{ old('username', request()->cookie('larisma_saved_username', '')) }}"
                             autocomplete="username"
                             required
                             autofocus

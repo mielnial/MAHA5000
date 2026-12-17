@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#092f72">
     <title>Pilih bagian kerja — Larisma Laundry</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-area-2">
 </head>
 <body>
     <main class="login-wrap">
@@ -24,20 +24,18 @@
 
         <section class="login-panel">
             <div class="login-form">
-                <div class="eyebrow">Selamat datang</div>
-                <h2>Masuk ke ruang kerja</h2>
-                <p>Masukkan akun. Setelah berhasil, pegawai memilih bagian kerja untuk sesi ini.</p>
-                <div class="login-fields">
-                    <div class="field"><label>Username</label><input placeholder="Username" disabled></div>
-                    <div class="field"><label>Kata sandi</label><input placeholder="Kata sandi" disabled></div>
+                <div class="eyebrow">Akun terverifikasi</div>
+                <h2>Pilih area kerja</h2>
+                <p>Satu akun pegawai dapat masuk ke bagian depan atau belakang. Pilihan ini berlaku untuk sesi kerja sekarang.</p>
+                <div class="profile-summary" style="margin-top:24px">
+                    <span class="avatar">{{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}</span>
+                    <div>
+                        <strong>{{ auth()->user()->nama }}</strong>
+                        <small>{{ auth()->user()->username }}</small>
+                    </div>
+                    <span class="profile-role-badge">Akun aktif</span>
                 </div>
-                <button class="btn primary" type="button" disabled>Masuk</button>
-                <div class="demo-roles">
-                    <button type="button" disabled><strong>Demo Pegawai</strong>Pilih depan atau belakang setelah masuk</button>
-                    <button type="button" disabled><strong>Demo Owner</strong>Ringkasan dan laporan</button>
-                </div>
-                <button class="register" type="button" disabled>Buat akun pegawai</button>
-                <div class="tiny muted" style="margin-top:15px">Larisma Laundry · Ruang kerja pegawai</div>
+                <div class="tiny muted" style="margin-top:15px">Pilih salah satu area pada jendela ini untuk melanjutkan.</div>
             </div>
         </section>
     </main>

@@ -1,3 +1,17 @@
+@if (request()->ajax())
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>@yield('title', 'Ruang Owner') — Larisma Laundry</title>
+</head>
+<body>
+    <main class="content">
+        @yield('content')
+    </main>
+</body>
+</html>
+@else
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,7 +21,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Ruang Owner') — Larisma Laundry</title>
     <link rel="stylesheet" href="{{ asset('style.css') }}">
-    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}">
+    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-1">
     <style>
         .modal-bg[hidden] { display: none; }
         .sidebar a.nav { text-decoration: none; }
@@ -67,7 +81,9 @@
     @endphp
 
     <header class="topbar">
-        <div aria-hidden="true"></div>
+        <div class="brand">
+            <img class="brand-logo" src="{{ asset('assets/logo-larisma.jpg') }}" alt="Larisma Laundry">
+        </div>
         <div class="top-actions">
             <button class="profile profile-trigger" type="button" id="openOwnerProfile" aria-label="Buka profil akun">
                 <span class="avatar">{{ $ownerInitials }}</span>
@@ -328,8 +344,317 @@
                     }
                 });
             }
+
+            let activeNavigation = 0;
+            let ownerContentInteraction = 0;
+            const ownerPageCache = new Map();
+            const ownerPageRequests = new Map();
+            const ownerPageCacheTtl = 30000;
+
+            function ownerPageKey(url) {
+                const parsed = new URL(url, window.location.href);
+                return parsed.pathname + parsed.search;
+            }
+
+            function cacheOwnerPage(url, title, contentHtml) {
+                ownerPageCache.set(ownerPageKey(url), {
+                    url: new URL(url, window.location.href).href,
+                    title,
+                    contentHtml,
+                    cachedAt: Date.now(),
+                });
+            }
+
+            function fetchOwnerPage(url) {
+                const key = ownerPageKey(url);
+                if (ownerPageRequests.has(key)) return ownerPageRequests.get(key);
+
+                const request = (async () => {
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'text/html',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+
+                    if (!response.ok) throw new Error('Halaman gagal dimuat.');
+
+                    const finalUrl = new URL(response.url, window.location.href);
+                    const loginUrl = new URL('{{ route('login') }}', window.location.href);
+                    if (finalUrl.pathname === loginUrl.pathname) {
+                        return { redirectUrl: finalUrl.href };
+                    }
+
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const nextContent = page.querySelector('.content');
+                    if (!nextContent) throw new Error('Isi halaman Owner tidak ditemukan.');
+
+                    const result = {
+                        url: finalUrl.href,
+                        title: page.title || document.title,
+                        contentHtml: nextContent.innerHTML,
+                        cachedAt: Date.now(),
+                    };
+                    ownerPageCache.set(key, result);
+                    return result;
+                })();
+
+                ownerPageRequests.set(key, request);
+                request.then(
+                    () => { if (ownerPageRequests.get(key) === request) ownerPageRequests.delete(key); },
+                    () => { if (ownerPageRequests.get(key) === request) ownerPageRequests.delete(key); },
+                );
+                return request;
+            }
+
+            function prefetchOwnerPage(url) {
+                const target = new URL(url, window.location.href);
+                if (target.origin !== window.location.origin) return Promise.resolve(null);
+
+                const cached = ownerPageCache.get(ownerPageKey(target.href));
+                if (cached && Date.now() - cached.cachedAt < ownerPageCacheTtl) return Promise.resolve(cached);
+                return fetchOwnerPage(target.href).catch(() => null);
+            }
+
+            function syncOwnerNavigation(url) {
+                const pathname = new URL(url, window.location.href).pathname;
+                document.querySelectorAll('.sidebar a.nav, .mobile-nav a').forEach((link) => {
+                    const active = new URL(link.href, window.location.href).pathname === pathname;
+                    link.classList.toggle('active', active);
+                    if (active) link.setAttribute('aria-current', 'page');
+                    else link.removeAttribute('aria-current');
+                });
+            }
+
+            function toggleOwnerWasher(machine) {
+                const stage = machine.closest('.owner-washer-stage');
+                if (!stage) return;
+
+                const spinning = stage.classList.toggle('is-spinning');
+                machine.setAttribute('aria-pressed', String(spinning));
+                machine.setAttribute(
+                    'aria-label',
+                    spinning ? 'Hentikan putaran cucian' : 'Ketuk untuk memutar cucian'
+                );
+            }
+
+            document.addEventListener('pointerover', (event) => {
+                const machine = event.target.closest('[data-owner-washer-toggle]');
+                if (!machine || machine.contains(event.relatedTarget)) return;
+
+                const stage = machine.closest('.owner-washer-stage');
+                if (stage) stage.classList.add('is-spinning');
+            });
+
+            document.addEventListener('pointerout', (event) => {
+                const machine = event.target.closest('[data-owner-washer-toggle]');
+                if (!machine || machine.contains(event.relatedTarget)) return;
+
+                const stage = machine.closest('.owner-washer-stage');
+                if (stage) stage.classList.remove('is-spinning');
+            });
+
+            async function loadOwnerPage(url, { pushState = true } = {}) {
+                const content = document.querySelector('.content');
+                if (!content) return;
+
+                const navigationId = ++activeNavigation;
+                const key = ownerPageKey(url);
+                const cached = ownerPageCache.get(key);
+                if (cached) {
+                    content.innerHTML = cached.contentHtml;
+                    document.title = cached.title;
+                    if (pushState) history.pushState({ ownerPage: true }, '', cached.url);
+                    syncOwnerNavigation(cached.url);
+
+                    initInviteWidget();
+                    content.classList.remove('is-loading');
+                    content.setAttribute('aria-busy', 'false');
+
+                    if (Date.now() - cached.cachedAt >= ownerPageCacheTtl) {
+                        const interactionAtRender = ownerContentInteraction;
+                        prefetchOwnerPage(url).then((freshPage) => {
+                            if (!freshPage || navigationId !== activeNavigation) return;
+                            if (freshPage.redirectUrl) {
+                                window.location.assign(freshPage.redirectUrl);
+                                return;
+                            }
+                            if (ownerContentInteraction !== interactionAtRender
+                                || ownerPageKey(window.location.href) !== key) return;
+
+                            content.innerHTML = freshPage.contentHtml;
+                            document.title = freshPage.title;
+                            syncOwnerNavigation(freshPage.url);
+                            initInviteWidget();
+                        });
+                    }
+                    return;
+                }
+
+                content.classList.add('is-loading');
+                content.setAttribute('aria-busy', 'true');
+
+                try {
+                    const page = await fetchOwnerPage(url);
+                    if (navigationId !== activeNavigation) return;
+                    if (page.redirectUrl) {
+                        window.location.assign(page.redirectUrl);
+                        return;
+                    }
+
+                    content.innerHTML = page.contentHtml;
+                    document.title = page.title;
+                    if (pushState) history.pushState({ ownerPage: true }, '', page.url);
+                    syncOwnerNavigation(page.url);
+                    initInviteWidget();
+                } catch (error) {
+                    if (navigationId !== activeNavigation) return;
+                    window.location.assign(url);
+                } finally {
+                    if (navigationId === activeNavigation) {
+                        content.classList.remove('is-loading');
+                        content.setAttribute('aria-busy', 'false');
+                    }
+                }
+            }
+
+            document.addEventListener('click', (event) => {
+                if (event.target.closest('.content')) ownerContentInteraction++;
+                const link = event.target.closest('.sidebar a.nav, .mobile-nav a, .content .range-controls a');
+                if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+                const url = new URL(link.href, window.location.href);
+                if (url.origin !== window.location.origin || link.target || link.hasAttribute('download')) return;
+
+                event.preventDefault();
+                loadOwnerPage(url.href);
+            });
+
+            function prefetchOwnerLink(event) {
+                const link = event.target.closest('.sidebar a.nav, .mobile-nav a');
+                if (link) prefetchOwnerPage(link.href);
+            }
+
+            document.addEventListener('pointerover', prefetchOwnerLink);
+            document.addEventListener('focusin', prefetchOwnerLink);
+
+            document.addEventListener('submit', (event) => {
+                const form = event.target.closest('.content form.range-controls');
+                if (!form || form.method.toUpperCase() !== 'GET') return;
+
+                ownerContentInteraction++;
+                event.preventDefault();
+                const url = new URL(form.action, window.location.href);
+                for (const [name, value] of new FormData(form)) {
+                    url.searchParams.delete(name);
+                    if (value !== '') url.searchParams.append(name, value);
+                }
+                loadOwnerPage(url.href);
+            });
+
+            window.addEventListener('popstate', () => {
+                loadOwnerPage(window.location.href, { pushState: false });
+            });
+
+            document.addEventListener('input', (event) => {
+                if (event.target.closest('.content')) ownerContentInteraction++;
+            });
+
+            document.addEventListener('change', (event) => {
+                if (event.target.closest('.content')) ownerContentInteraction++;
+            });
+
+            const initialContent = document.querySelector('.content');
+            if (initialContent) {
+                cacheOwnerPage(window.location.href, document.title, initialContent.innerHTML);
+            }
+
+            function warmOwnerNavigation() {
+                const currentPath = new URL(window.location.href).pathname;
+                const links = [...document.querySelectorAll('.sidebar a.nav')]
+                    .filter((link) => new URL(link.href, window.location.href).pathname !== currentPath)
+                    .sort((a, b) => {
+                        const pathA = new URL(a.href, window.location.href).pathname;
+                        const pathB = new URL(b.href, window.location.href).pathname;
+                        const priority = (path) => path.endsWith('/owner/transaksi') ? 0 : 1;
+                        return priority(pathA) - priority(pathB);
+                    });
+
+                const warmNext = async (index = 0) => {
+                    if (index >= links.length) return;
+                    await prefetchOwnerPage(links[index].href);
+                    warmNext(index + 1);
+                };
+
+                setTimeout(() => warmNext(), 100);
+            }
+
+            warmOwnerNavigation();
+
+            let inviteTimer = null;
+
+            function inviteCodeAt(time = Date.now()) {
+                let hash = 2166136261;
+                const seed = 'larisma-' + Math.floor(time / 60000);
+                for (let i = 0; i < seed.length; i++) {
+                    hash ^= seed.charCodeAt(i);
+                    hash = Math.imul(hash, 16777619);
+                }
+                return String((hash >>> 0) % 1000000).padStart(6, '0');
+            }
+
+            function updateInviteWidget() {
+                const codeEl = document.getElementById('inviteCode');
+                const timerEl = document.getElementById('inviteCountdown');
+                if (!codeEl || !timerEl) return false;
+
+                const now = Date.now();
+                const remainingMs = 60000 - (now % 60000);
+                const seconds = Math.ceil(remainingMs / 1000);
+                const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const ss = String(seconds % 60).padStart(2, '0');
+
+                codeEl.textContent = inviteCodeAt(now);
+                timerEl.textContent = 'Kode berganti dalam ' + mm + ':' + ss + ' · minta kode terbaru setelah berganti.';
+
+                const ringEl = document.getElementById('inviteRingProgress');
+                const ringSecondsEl = document.getElementById('inviteRingSeconds');
+                if (ringEl) ringEl.style.strokeDashoffset = (270.18 * (1 - remainingMs / 60000)).toFixed(2);
+                if (ringSecondsEl) ringSecondsEl.textContent = seconds;
+                return true;
+            }
+
+            function initInviteWidget() {
+                if (inviteTimer) {
+                    clearInterval(inviteTimer);
+                    inviteTimer = null;
+                }
+
+                if (!updateInviteWidget()) return;
+                inviteTimer = setInterval(updateInviteWidget, 250);
+
+                const copyBtn = document.getElementById('copyCode');
+                if (!copyBtn) return;
+
+                copyBtn.addEventListener('click', async () => {
+                    const code = inviteCodeAt();
+                    document.getElementById('inviteCode').textContent = code;
+                    try {
+                        await navigator.clipboard.writeText(code);
+                        copyBtn.textContent = 'Tersalin!';
+                        setTimeout(() => { copyBtn.textContent = 'Salin kode'; }, 1500);
+                    } catch {
+                        prompt('Salin kode undangan ini:', code);
+                    }
+                });
+            }
+
+            initInviteWidget();
         })();
     </script>
     @stack('scripts')
 </body>
 </html>
+@endif

@@ -30,4 +30,9 @@ class MengurangiStok extends Pivot
             'jumlah_pengambilan' => 'decimal:2',
         ];
     }
+
+    public function setRawAttributes(array $attributes, $sync = false)
+    {
+        return parent::setRawAttributes(array_change_key_case($attributes, CASE_LOWER), $sync);
+    }
 }

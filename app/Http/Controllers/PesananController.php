@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pegawai;
-use App\Models\role\pegawaidepan\KategoriPesanan;
 use App\Models\role\pegawaidepan\DetailPesanan;
+use App\Models\role\pegawaidepan\KategoriPesanan;
 use App\Models\role\pegawaidepan\Pemesan;
 use App\Models\role\pegawaidepan\Pesanan;
 use Illuminate\Http\JsonResponse;
@@ -274,6 +274,18 @@ class PesananController extends Controller
 
         $currentStatus = (string) ($order->status_pesanan ?? 'Baru Masuk');
         $targetStatus = (string) $validated['status_pesanan'];
+        if ($targetStatus === 'Sudah Diambil' && $order->status_pesanan !== 'Siap Diambil') {
+            throw ValidationException::withMessages([
+                'status_pesanan' => 'Pesanan harus berstatus Siap Diambil sebelum ditandai sudah diambil.',
+            ]);
+        }
+
+        if ($order->status_pesanan === 'Sudah Diambil' && $targetStatus === 'Siap Diambil') {
+            throw ValidationException::withMessages([
+                'status_pesanan' => 'Status pesanan yang sudah diambil tidak bisa dikembalikan ke tahap sebelumnya.',
+            ]);
+        }
+
         [$userNote, $meta] = $this->decodeNote($order->catatan);
 
         if ($targetStatus === 'Sudah Diambil') {
