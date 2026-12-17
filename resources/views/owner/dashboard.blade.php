@@ -1,187 +1,195 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Owner</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=owner-dashboard-1">
-    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-dashboard-1">
-</head>
-<body>
-    <main class="content">
-        <header class="page-head">
-            <p>Ruang Owner</p>
-            <h1>Ringkasan Usaha</h1>
-            <p>Pantau transaksi, pembelian, dan kondisi usaha.</p>
-            <form action="{{ route('logout')}}" method="POST">
-                @csrf
-                <button type="submit" class="btn soft">Keluar</button>
-            </form>
-            <a class="btn soft" href="{{ route('owner.transactions') }}">Lihat Transaksi</a>
-            <a class="btn soft" href="{{ route('owner.expenses') }}">Lihat Pengeluaran</a>
-            <a class="btn soft" href="{{ route('owner.reports') }}">Lihat Laporan</a>
-                        <a class="btn soft" href="{{ route('owner.staff') }}">Kelola Pegawai</a>
-        </header>
+@extends('owner.layout.owner')
 
-        <section aria-labelledby="periode-title">
-            <h2 id="periode-title">Pilih Periode</h2>
+@section('title', 'Ringkasan Usaha')
 
-            @if ($errors->any())
-                <div class="cash-alert-banner" role="alert">
-                    <span class="cash-alert-symbol">!</span>
-                    <div>
-                        <strong>Filter tidak valid</strong>
-                        <p>{{ $errors->first() }}</p>
-                    </div>
-                </div>
-            @endif
+@section('content')
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Larisma · Ruang Pemilik</div>
+            <h1>Ringkasan uang</h1>
+            <p>Pemasukan dari pesanan dan pengeluaran yang dicatat pegawai.</p>
+        </div>
 
+        <div class="head-actions">
             <form class="range-controls" action="{{ route('owner.dashboard') }}" method="GET">
-                <label for="tanggal_mulai">Dari tanggal</label>
-                <input id="tanggal_mulai" name="tanggal_mulai" type="date"
-                    value="{{ $tanggal_mulai }}">
-
-                <label for="tanggal_akhir">Sampai tanggal</label>
-                <input id="tanggal_akhir" name="tanggal_akhir" type="date"
-                    value="{{ $tanggal_akhir }}">
-
+                <label>
+                    Dari
+                    <input id="tanggal_mulai" name="tanggal_mulai" type="date" value="{{ $tanggal_mulai }}">
+                </label>
+                <label>
+                    Sampai
+                    <input id="tanggal_akhir" name="tanggal_akhir" type="date" value="{{ $tanggal_akhir }}">
+                </label>
                 <button class="btn soft" type="submit">Tampilkan</button>
-                <a class="btn soft" href="{{ route('owner.dashboard') }}">Reset</a>
+                <a class="btn soft" href="{{ route('owner.dashboard') }}">Bulan ini</a>
             </form>
-        </section>
+        </div>
+    </div>
 
-        <section aria-labelledby="ringkasan-title">
-            <h2 id="ringkasan-title">Ringkasan Periode</h2>
-
-            @php
-                $isDeficit = $selisih < 0;
-                $isPositive = $selisih > 0;
-                $balanceClass = $isDeficit ? 'cash-deficit' : ($isPositive ? 'cash-positive' : 'cash-balanced');
-                $balanceIconClass = $isDeficit ? 'red' : ($isPositive ? 'green' : 'gold');
-                $balanceSymbol = $isDeficit ? '!' : ($isPositive ? '+' : '=');
-                $balanceLabel = $isDeficit ? 'Defisit Kas Tercatat' : ($isPositive ? 'Surplus Kas Tercatat' : 'Kas Tercatat Seimbang');
-            @endphp
-
-            <div class="grid stats">
-                <article class="stat">
-                    <div class="stat-top">
-                        <span class="stat-label">Uang Masuk</span>
-                        <span class="stat-icon green" aria-hidden="true">Rp</span>
-                    </div>
-                    <p class="stat-value">Rp {{ number_format($uangMasuk, 0, ',', '.') }}</p>
-                    <p class="stat-foot">Pembayaran pesanan</p>
-                </article>
-
-                <article class="stat">
-                    <div class="stat-top">
-                        <span class="stat-label">Uang Keluar dari pembelian</span>
-                        <span class="stat-icon red" aria-hidden="true">Rp</span>
-                    </div>
-                    <p class="stat-value">Rp {{ number_format($uangKeluar, 0, ',', '.') }}</p>
-                    <p class="stat-foot">Pembelian yang dicatat</p>
-                </article>
-
-                <article class="stat {{ $balanceClass }}">
-                    <div class="stat-top">
-                        <span class="stat-label">{{ $balanceLabel }}</span>
-                        <span class="stat-icon {{ $balanceIconClass }}" aria-hidden="true">{{ $balanceSymbol }}</span>
-                    </div>
-                    <p class="stat-value">
-                        {{ $isDeficit ? '- ' : '' }}Rp {{ number_format(abs($selisih), 0, ',', '.') }}
-                    </p>
-                    <p class="stat-foot">Selisih ini bukan laba bersih</p>
-                </article>
+    @if ($errors->any())
+        <div class="cash-alert-banner" role="alert">
+            <span class="cash-alert-symbol">!</span>
+            <div>
+                <strong>Filter tidak valid</strong>
+                <p>{{ $errors->first() }}</p>
             </div>
+        </div>
+    @endif
 
-            @if ($isDeficit)
-                <div class="cash-alert-banner" role="status">
-                    <span class="cash-alert-symbol">!</span>
-                    <div>
-                        <strong>Perhatian: pengeluaran tercatat lebih besar</strong>
-                        <p>Pengeluaran melebihi pemasukan sebesar Rp {{ number_format(abs($selisih), 0, ',', '.') }} pada periode yang dipilih.</p>
-                    </div>
-                </div>
-            @endif
-        </section>
+    @php
+        $isDeficit = $selisih < 0;
+        $isPositive = $selisih > 0;
+        $balanceClass = $isDeficit ? 'cash-deficit' : ($isPositive ? 'cash-positive' : 'cash-balanced');
+        $balanceIconClass = $isDeficit ? 'red' : ($isPositive ? 'green' : 'gold');
+        $balanceLabel = $isDeficit ? 'Defisit kas tercatat' : ($isPositive ? 'Surplus kas tercatat' : 'Kas tercatat seimbang');
+        $balanceFoot = $isDeficit ? 'Pengeluaran lebih besar dari pemasukan.' : ($isPositive ? 'Pemasukan lebih besar dari pengeluaran.' : 'Pemasukan dan pengeluaran sama.');
+    @endphp
 
-        <section aria-labelledby="pesanan-title">
-            <h2 id="pesanan-title">Pesanan Terbaru</h2>
-            @if($pesananTerbaru->isEmpty())
-                <p>Belum ada pesanan yang dicatat.</p>
-            @else
-                <div class="table-wrap">
-                    <table>
-                        <thead>
+    <div class="grid stats">
+        <article class="card stat">
+            <div class="stat-top">
+                <span class="stat-label">Uang masuk</span>
+                <span class="stat-icon green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M6.5 11h.01M17.5 16h.01" stroke-linecap="round"/></svg>
+                </span>
+            </div>
+            <div class="stat-value">Rp {{ number_format($uangMasuk, 0, ',', '.') }}</div>
+            <div class="stat-foot">Pembayaran pesanan</div>
+        </article>
+
+        <article class="card stat">
+            <div class="stat-top">
+                <span class="stat-label">Uang keluar</span>
+                <span class="stat-icon red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M6.5 11h.01M17.5 16h.01" stroke-linecap="round"/></svg>
+                </span>
+            </div>
+            <div class="stat-value">Rp {{ number_format($uangKeluar, 0, ',', '.') }}</div>
+            <div class="stat-foot">Pembelian yang dicatat</div>
+        </article>
+
+        <article class="card stat {{ $balanceClass }}">
+            <div class="stat-top">
+                <span class="stat-label">{{ $balanceLabel }}</span>
+                <span class="stat-icon {{ $balanceIconClass }}" aria-hidden="true">
+                    @if ($isDeficit)
+                        <svg viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke-linecap="round"/></svg>
+                    @elseif ($isPositive)
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8" stroke-linecap="round"/></svg>
+                    @else
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8" stroke-linecap="round"/></svg>
+                    @endif
+                </span>
+            </div>
+            <div class="stat-value">Rp {{ number_format(abs($selisih), 0, ',', '.') }}</div>
+            <div class="stat-foot">{{ $balanceFoot }}</div>
+        </article>
+    </div>
+
+    @if ($isDeficit)
+        <div class="cash-alert-banner" role="status">
+            <span class="cash-alert-symbol">!</span>
+            <div>
+                <strong>Perhatian: pengeluaran tercatat lebih besar</strong>
+                <p>Pengeluaran melebihi pemasukan sebesar Rp {{ number_format(abs($selisih), 0, ',', '.') }} pada periode yang dipilih.</p>
+            </div>
+        </div>
+    @endif
+
+    <div class="notice" style="margin:0 0 14px">
+        Ringkasan ini belum menghitung biaya seperti listrik, gaji, atau sewa.
+    </div>
+
+    <article class="card panel" style="margin-bottom:14px">
+        <div class="panel-head">
+            <div>
+                <h3>Pesanan terbaru</h3>
+                <p>Owner melihat nominal dan tanggal; pengelolaan status ada di akun pegawai.</p>
+            </div>
+            <a class="text-btn" href="{{ route('owner.transactions') }}" style="text-decoration:none;">Semua transaksi</a>
+        </div>
+
+        @if ($pesananTerbaru->isEmpty())
+            <p class="empty">Belum ada pesanan pada periode ini.</p>
+        @else
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Pelanggan / ID</th>
+                            <th>Layanan</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pesananTerbaru as $pesanan)
                             <tr>
-                                <th>Tanggal</th>
-                                <th>Pelanggan</th>
-                                <th>Layanan</th>
-                                <th>Status</th>
-                                <th>Total</th>
+                                <td data-label="Tanggal">{{ $pesanan->tanggal_masuk?->format('Y-m-d') ?? '-' }}</td>
+                                <td data-label="Pelanggan / ID">
+                                    <strong>{{ $pesanan->pemesan?->nama ?? 'Pelanggan' }}</strong><br>
+                                    <span class="tiny muted">{{ $pesanan->id_pesanan }}</span>
+                                </td>
+                                <td data-label="Layanan">
+                                    @if ($pesanan->detailPesanan->isNotEmpty())
+                                        @foreach ($pesanan->detailPesanan as $detail)
+                                            {{ $detail->kategoriPesanan?->nama_kategori ?? 'Layanan' }} · {{ (float) $detail->jumlah }} {{ $detail->satuan }}@if (!$loop->last)<br>@endif
+                                        @endforeach
+                                    @else
+                                        {{ $pesanan->kategoriPesanan?->nama_kategori ?? '-' }}
+                                    @endif
+                                </td>
+                                <td data-label="Status">{{ $pesanan->status_pesanan ?? '-' }}</td>
+                                <td data-label="Total">Rp {{ number_format((float) $pesanan->total, 0, ',', '.') }}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($pesananTerbaru as $pesanan)
-                                <tr>
-                                    <td>{{ $pesanan->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
-                                    <td>{{ $pesanan->pemesan?->nama ?? 'Pelanggan' }}</td>
-                                    <td>
-                                        @if ($pesanan->detailPesanan->isNotEmpty())
-                                            @foreach ($pesanan->detailPesanan as $detail)
-                                                {{ $detail->kategoriPesanan?->nama_kategori ?? 'Layanan' }}
-                                                ({{ $detail->jumlah }} {{ $detail->satuan }})<br>
-                                            @endforeach
-                                        @else
-                                            {{ $pesanan->kategoriPesanan?->nama_kategori ?? '-' }}
-                                        @endif
-                                    </td>
-                                    <td>{{ $pesanan->status_pesanan ?? '-' }}</td>
-                                    <td>Rp {{ number_format((float) $pesanan->total, 0, ',', '.') }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </section>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </article>
 
-        <section aria-labelledby="pembelian-title">
-            <h2 id="pembelian-title">Pembelian Terbaru</h2>
+    <article class="card panel">
+        <div class="panel-head">
+            <div>
+                <h3>Pembelian terbaru</h3>
+                <p>Pembelian kebutuhan operasional yang dicatat pegawai.</p>
+            </div>
+            <a class="text-btn" href="{{ route('owner.expenses') }}" style="text-decoration:none;">Semua pengeluaran</a>
+        </div>
 
-            @if ($pembelianTerbaru->isEmpty())
-                <p>Belum ada pembelian pada periode ini.</p>
-            @else
-                <div class="table-wrap">
-                    <table>
-                        <thead>
+        @if ($pembelianTerbaru->isEmpty())
+            <p class="empty">Belum ada pembelian pada periode ini.</p>
+        @else
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>ID Pembelian</th>
+                            <th>Barang</th>
+                            <th>Total biaya</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pembelianTerbaru as $pembelian)
                             <tr>
-                                <th>Tanggal</th>
-                                <th>ID Pembelian</th>
-                                <th>Barang</th>
-                                <th>Total Biaya</th>
+                                <td data-label="Tanggal">{{ $pembelian->tanggal?->format('Y-m-d') ?? '-' }}</td>
+                                <td data-label="ID Pembelian">{{ $pembelian->id_penerimaan }}</td>
+                                <td data-label="Barang">
+                                    @forelse ($pembelian->barangs as $barang)
+                                        {{ $barang->nama_barang }} ({{ (float) $barang->pivot->jumlah_beli }} {{ $barang->satuan }})@if (!$loop->last)<br>@endif
+                                    @empty
+                                        -
+                                    @endforelse
+                                </td>
+                                <td data-label="Total biaya">Rp {{ number_format((float) $pembelian->total_biaya, 0, ',', '.') }}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($pembelianTerbaru as $pembelian)
-                                <tr>
-                                    <td>{{ $pembelian->tanggal?->format('d/m/Y') ?? '-' }}</td>
-                                    <td>{{ $pembelian->id_penerimaan }}</td>
-                                    <td>
-                                        @forelse ($pembelian->barangs as $barang)
-                                            {{ $barang->nama_barang }}
-                                            ({{ $barang->pivot->jumlah_beli }} {{ $barang->satuan }})<br>
-                                        @empty
-                                            -
-                                        @endforelse
-                                    </td>
-                                    <td>Rp {{ number_format((float) $pembelian->total_biaya, 0, ',', '.') }}</td>
-                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </section>
-    </main>
-</body>
-</html>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </article>
+@endsection
