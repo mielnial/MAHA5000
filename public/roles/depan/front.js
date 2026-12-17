@@ -77,17 +77,67 @@ function frontPaymentSelect(o) {
   return '<select class="select payment-select" data-payment-id="' + esc(o.id) + '" aria-label="Status pembayaran ' + esc(o.name) + '"><option value="Tunai" ' + (current === 'Tunai' ? 'selected' : '') + '>Lunas · Tunai</option><option value="QRIS" ' + (current === 'QRIS' ? 'selected' : '') + '>Lunas · QRIS</option><option value="Transfer" ' + (current === 'Transfer' ? 'selected' : '') + '>Lunas · Transfer</option><option value="Belum bayar" ' + (current === 'Belum bayar' ? 'selected' : '') + '>Belum dibayar</option></select>';
 }
 
+function frontServiceDurationHours(service) {
+  if (Number(service?.durationHours) > 0) return Number(service.durationHours);
+  const name = String(service?.name || '').toLowerCase();
+  const jam = name.match(/(\d+)\s*jam/);
+  if (jam) return Math.max(1, Number(jam[1]));
+  const rangeHari = name.match(/(\d+)\s*[-–]\s*(\d+)\s*hari/);
+  if (rangeHari) return Math.max(1, Number(rangeHari[2])) * 24;
+  const hari = name.match(/(\d+)\s*hari/);
+  if (hari) return Math.max(1, Number(hari[1])) * 24;
+  if (name.includes('express')) return 24;
+  if (String(service?.unit || '').toLowerCase() === 'pcs') return 72;
+  return 48;
+}
+
+function frontFormatDurationLabel(hours) {
+  if (hours < 24) return hours + ' jam';
+  return Math.ceil(hours / 24) + ' hari';
+}
+
+function frontEstimatedDoneFromRows(rows, svcFn) {
+  const maxHours = rows.reduce((max, r) => {
+    const hours = frontServiceDurationHours(svcFn(r.service));
+    return Math.max(max, hours);
+  }, 0) || 48;
+  const target = new Date(Date.now() + maxHours * 3600 * 1000);
+  const dateText = new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(target);
+  const timeText = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(target).replace(':', '.');
+  return dateText + ' · ' + timeText + ' (' + frontFormatDurationLabel(maxHours) + ')';
+}
+
+function frontReceipt(o) {
+  let html = receipt(o);
+  if (o.estimatedDone) {
+    const etaLine = '<div class="receipt-line"><span>Rencana selesai</span><span>' + esc(o.estimatedDone) + '</span></div>';
+    html = html.replace(
+      '<div class="receipt-line"><strong>',
+      etaLine + '<div class="receipt-line"><strong>'
+    );
+  }
+  return html;
+}
+
 function frontOrderStatusControl(o) {
   const paid = Number(o.paid || 0) >= Number(o.total || 0);
   const pickupAction = o.status === 'Siap Diambil'
-    ? '<button class="front-pickup-action" type="button" data-pickup="' + esc(o.id) + '" ' + (paid ? '' : 'disabled title="Lunasi pesanan sebelum diserahkan kepada pelanggan."') + '>Tandai sudah diambil</button>' + (paid ? '' : '<small class="front-pickup-hint">Lunasi pembayaran dulu untuk mengaktifkan.</small>')
+    ? '<button class="front-pickup-action" type="button" data-pickup="' + esc(o.id) + '" ' + (paid ? '' : 'disabled title="Lunasi pesanan sebelum diserahkan kepada pelanggan."') + '><span aria-hidden="true">✓</span> Tandai sudah diambil</button>' + (paid ? '' : '<small class="front-pickup-hint">Lunasi pembayaran dulu untuk mengaktifkan.</small>')
     : '';
   return '<div class="order-status-cell"><span class="status ' + sclass(o.status) + '">' + esc(o.status) + '</span>' + pickupDateLabel(o) + pickupAction + '</div>';
 }
 
 function frontEmployeeOrderRows(arr) {
   return arr.length
-    ? arr.map(o => '<tr><td data-label="Pelanggan / ID nota"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td data-label="Layanan"><div class="front-service-list">' + itemsSummary(o) + '</div></td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status cucian">' + frontOrderStatusControl(o) + '</td><td data-label="Pembayaran">' + frontPaymentSelect(o) + '</td><td data-label="Detail"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button></td><td data-label="Nota"><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
+    ? arr.map(o => '<tr><td data-label="Pelanggan / ID nota"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td data-label="Layanan"><div class="front-service-list">' + itemsSummary(o) + '</div>' + (o.estimatedDone ? '<div class="front-eta tiny muted">Rencana selesai: ' + esc(o.estimatedDone) + '</div>' : '') + '</td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status cucian">' + frontOrderStatusControl(o) + '</td><td data-label="Pembayaran">' + frontPaymentSelect(o) + '</td><td data-label="Detail"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button></td><td data-label="Nota"><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
     : '<tr><td colspan="7"><div class="empty">Tidak ada pesanan yang cocok dengan filter.</div></td></tr>';
 }
 
@@ -125,8 +175,9 @@ function openFrontOrderDetail(o) {
           <div class="tiny muted">${o.customerId ? esc(o.customerId) + ' · ' : ''}${o.phone ? esc(o.phone) : 'Tanpa no. HP'}</div>
         </div>
         <div class="order-detail-box">
-          <div class="tiny muted">Masuk & Petugas</div>
+          <div class="tiny muted">Masuk & Rencana Selesai</div>
           <strong>${esc(o.date || o.dateISO || '-')}</strong>
+          <div class="tiny muted">${o.estimatedDone ? 'Rencana selesai: ' + esc(o.estimatedDone) + (o.estimatedLabel ? ' (' + esc(o.estimatedLabel) + ')' : '') : ''}</div>
           <div class="tiny muted">${o.employeeName ? 'Dicatat oleh ' + esc(o.employeeName) : 'Pegawai depan'}</div>
         </div>
         <div class="order-detail-box">
@@ -168,7 +219,7 @@ function openFrontOrderDetail(o) {
     </div>
   `);
   const receiptBtn = document.querySelector('#detailOpenReceipt');
-  if (receiptBtn) receiptBtn.onclick = () => modal('Nota pesanan', receipt(o));
+  if (receiptBtn) receiptBtn.onclick = () => modal('Nota pesanan', frontReceipt(o));
   document.querySelector('.modal')?.classList.add('order-detail-modal');
 }
 
@@ -218,7 +269,7 @@ function frontCashier() {
             <div class="field"><label>Metode pembayaran</label><select name="payment"><option value="Tunai">Lunas · Tunai</option><option value="QRIS">Lunas · QRIS</option><option value="Transfer">Lunas · Transfer</option><option value="Belum bayar">Belum dibayar</option></select></div>
             <div class="field cashier-note"><label>Catatan pesanan <span class="muted">opsional</span></label><input name="note" placeholder="Contoh: pisahkan pakaian putih"></div>
           </section>
-          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp14.000</strong></div><span class="order-total-hint">Subtotal tiap item dijumlahkan otomatis.</span></div>
+          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp14.000</strong></div><div class="order-eta-row"><span class="tiny muted">Rencana selesai</span><strong id="estimatedDone">-</strong></div><span class="order-total-hint">Subtotal dan rencana selesai dihitung otomatis sesuai paket layanan.</span></div>
           <div class="form-actions order-actions"><button type="submit" class="btn primary cashier-submit" id="orderSubmitBtn">Simpan pesanan & buat nota</button><button type="reset" class="btn danger cashier-reset" id="clearOrder">Kosongkan form</button></div>
         </form>
       </article>
@@ -286,7 +337,7 @@ function frontBind() {
       let receiptBtn = e.target.closest('[data-receipt]');
       if (receiptBtn) {
         let order = state.frontOrders.find(item => String(item.id) === receiptBtn.dataset.receipt);
-        if (order) modal('Nota pesanan', receipt(order));
+        if (order) modal('Nota pesanan', frontReceipt(order));
       }
     });
   }
@@ -418,6 +469,8 @@ function frontBind() {
         }
       });
       document.querySelector('#calc').textContent = fmt(rows.reduce((n, r) => n + sub(r), 0));
+      const etaEl = document.querySelector('#estimatedDone');
+      if (etaEl) etaEl.textContent = frontEstimatedDoneFromRows(rows, svc);
     };
 
     const draw = () => {
@@ -515,18 +568,6 @@ function frontBind() {
         notify('Laundry kiloan minimal ' + MIN_KG + ' kg.');
         return;
       }
-      if (!frontEmployeeId) {
-        try {
-          await loadFrontDataFromLaravel();
-        } catch (err) {
-          notify(err.message || 'Gagal memuat data pegawai aktif.');
-          return;
-        }
-      }
-      if (!frontEmployeeId) {
-        notify('Belum ada pegawai aktif di database untuk mencatat pesanan.');
-        return;
-      }
       if (items.some(i => !i.categoryId)) {
         notify('Data kategori layanan belum termuat dari database. Muat ulang halaman.');
         return;
@@ -541,7 +582,6 @@ function frontBind() {
 
       try {
         const res = await requestFrontApi('/depan/pesanan', 'POST', {
-          id_pegawai: frontEmployeeId,
           pemesan: {
             id_pemesan: (data.get('customer_id') || '').toString().trim() || null,
             nama: (data.get('name') || '').toString().trim(),
@@ -555,7 +595,7 @@ function frontBind() {
         await loadFrontDataFromLaravel();
         const savedOrder = res.order || state.frontOrders[0];
         if (savedOrder) {
-          document.querySelector('#receiptPreview').innerHTML = receipt(savedOrder);
+          document.querySelector('#receiptPreview').innerHTML = frontReceipt(savedOrder);
         }
         const dl = document.querySelector('#frontCustomerList');
         if (dl) dl.innerHTML = frontCustomerDatalistOptions();

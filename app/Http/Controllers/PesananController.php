@@ -24,7 +24,7 @@ class PesananController extends Controller
 
     private const MIN_KG = 2.0;
 
-    public function data(): JsonResponse
+    public function data(Request $request): JsonResponse
     {
         $categories = KategoriPesanan::query()
             ->orderBy('id_kategori')
@@ -35,6 +35,7 @@ class PesananController extends Controller
                 'rate' => (float) $item->tarif,
                 'unit' => (string) $item->satuan,
                 'group' => strtolower((string) $item->satuan) === 'kg' ? 'Kiloan' : 'Satuan',
+                'durationHours' => $this->resolveCategoryHours((string) $item->nama_kategori, (string) $item->satuan),
             ])
             ->values();
 
@@ -61,21 +62,28 @@ class PesananController extends Controller
             ->map(fn (Pesanan $order): array => $this->formatOrder($order))
             ->values();
 
+        /** @var Pegawai|null $loggedIn */
+        $loggedIn = $request->user();
+
         return response()->json([
             'categories' => $categories,
             'customers' => $customers,
             'orders' => $orders,
-            'employeeId' => Pegawai::query()
-                ->where('status_aktif', true)
-                ->orderBy('id_pegawai')
-                ->value('id_pegawai'),
+            'employeeId' => $loggedIn ? (int) $loggedIn->id_pegawai : null,
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
+        /** @var Pegawai|null $loggedIn */
+        $loggedIn = $request->user();
+        if (! $loggedIn) {
+            throw ValidationException::withMessages([
+                'id_pegawai' => 'Sesi login pegawai tidak ditemukan. Silakan masuk ulang.',
+            ]);
+        }
+
         $validated = $request->validate([
-            'id_pegawai' => ['required', 'integer', Rule::exists('pegawai', 'id_pegawai')],
             'pemesan.id_pemesan' => ['nullable', 'string', 'max:8', Rule::exists('pemesan', 'id_pemesan')],
             'pemesan.nama' => ['required_without:pemesan.id_pemesan', 'nullable', 'string', 'max:100'],
             'pemesan.no_hp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]*$/'],
@@ -86,7 +94,6 @@ class PesananController extends Controller
             'jumlah_bayar' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ], [
-            'id_pegawai.required' => 'Belum ada pegawai aktif yang dipilih.',
             'pemesan.nama.required_without' => 'Nama pelanggan wajib diisi.',
             'pemesan.no_hp.regex' => 'Format nomor HP tidak valid.',
             'items.required' => 'Tambahkan minimal satu item cucian.',
@@ -94,8 +101,10 @@ class PesananController extends Controller
             'metode_bayar.in' => 'Metode pembayaran tidak valid.',
         ]);
 
-        $result = DB::transaction(function () use ($validated): array {
-            $this->ensureActiveEmployee((int) $validated['id_pegawai']);
+        $employeeId = (int) $loggedIn->id_pegawai;
+
+        $result = DB::transaction(function () use ($validated, $employeeId): array {
+            $this->ensureActiveEmployee($employeeId);
 
             $categoryMap = KategoriPesanan::query()
                 ->whereIn('id_kategori', collect($validated['items'])->pluck('id_kategori')->unique()->all())
@@ -152,7 +161,7 @@ class PesananController extends Controller
             $order = Pesanan::query()->create([
                 'id_pesanan' => $orderId,
                 'id_pemesan' => $customer->id_pemesan,
-                'id_pegawai' => (int) $validated['id_pegawai'],
+                'id_pegawai' => $employeeId,
                 'id_kategori' => $resolvedItems[0]['categoryId'],
                 'metode_bayar' => $method,
                 'status_pembayaran' => $paymentStatus,
@@ -263,10 +272,17 @@ class PesananController extends Controller
             ->whereKey($id)
             ->firstOrFail();
 
+        $currentStatus = (string) ($order->status_pesanan ?? 'Baru Masuk');
         $targetStatus = (string) $validated['status_pesanan'];
         [$userNote, $meta] = $this->decodeNote($order->catatan);
 
         if ($targetStatus === 'Sudah Diambil') {
+            if ($currentStatus !== 'Siap Diambil') {
+                throw ValidationException::withMessages([
+                    'status_pesanan' => 'Pesanan hanya bisa ditandai Sudah Diambil jika statusnya sudah Siap Diambil.',
+                ]);
+            }
+
             $paid = $this->extractPaid($order, $meta);
             if ($paid < (float) $order->total) {
                 throw ValidationException::withMessages([
@@ -275,6 +291,11 @@ class PesananController extends Controller
             }
             $meta['pickedUpISO'] = Carbon::now()->toDateString();
         } else {
+            if ($currentStatus !== 'Sudah Diambil') {
+                throw ValidationException::withMessages([
+                    'status_pesanan' => 'Pegawai depan hanya dapat mengembalikan status ke Siap Diambil dari Sudah Diambil.',
+                ]);
+            }
             unset($meta['pickedUpISO']);
         }
 
@@ -292,14 +313,15 @@ class PesananController extends Controller
 
     private function ensureActiveEmployee(int $employeeId): void
     {
-        $isActive = Pegawai::query()
+        $isActiveStaff = Pegawai::query()
             ->whereKey($employeeId)
             ->where('status_aktif', true)
+            ->where('peran', 'pegawai')
             ->exists();
 
-        if (! $isActive) {
+        if (! $isActiveStaff) {
             throw ValidationException::withMessages([
-                'id_pegawai' => 'Pegawai yang dipilih tidak aktif.',
+                'id_pegawai' => 'Hanya akun pegawai aktif yang dapat mencatat pesanan.',
             ]);
         }
     }
@@ -502,6 +524,9 @@ class PesananController extends Controller
             ? $order->tanggal_masuk
             : ($order->tanggal_masuk ? Carbon::parse($order->tanggal_masuk) : Carbon::now());
 
+        $estimatedHours = $this->resolveEstimatedHours($items);
+        $estimatedAt = $enteredAt->copy()->addHours($estimatedHours);
+
         return [
             'id' => (string) $order->id_pesanan,
             'customerId' => (string) ($order->id_pemesan ?? ''),
@@ -521,7 +546,69 @@ class PesananController extends Controller
             'note' => $userNote,
             'dateISO' => $enteredAt->toDateString(),
             'date' => $enteredAt->locale('id')->translatedFormat('d M · H.i'),
+            'estimatedHours' => $estimatedHours,
+            'estimatedLabel' => $this->formatDurationLabel($estimatedHours),
+            'estimatedDoneISO' => $estimatedAt->toDateString(),
+            'estimatedDone' => $estimatedAt->locale('id')->translatedFormat('d M Y · H.i'),
             'pickedUpISO' => isset($meta['pickedUpISO']) ? (string) $meta['pickedUpISO'] : null,
         ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     */
+    private function resolveEstimatedHours(array $items): int
+    {
+        $maxHours = 0;
+
+        foreach ($items as $item) {
+            $hours = $this->resolveCategoryHours(
+                (string) ($item['service'] ?? ''),
+                (string) ($item['unit'] ?? ''),
+            );
+            if ($hours > $maxHours) {
+                $maxHours = $hours;
+            }
+        }
+
+        return $maxHours > 0 ? $maxHours : 48;
+    }
+
+    private function resolveCategoryHours(string $serviceName, string $unit): int
+    {
+        $name = mb_strtolower($serviceName);
+
+        if (preg_match('/(\d+)\s*jam/u', $name, $matches) === 1) {
+            return max(1, (int) $matches[1]);
+        }
+
+        if (preg_match('/(\d+)\s*[-–]\s*(\d+)\s*hari/u', $name, $matches) === 1) {
+            return max(1, (int) $matches[2]) * 24;
+        }
+
+        if (preg_match('/(\d+)\s*hari/u', $name, $matches) === 1) {
+            return max(1, (int) $matches[1]) * 24;
+        }
+
+        if (str_contains($name, 'express')) {
+            return 24;
+        }
+
+        if (strtolower($unit) === 'pcs') {
+            return 72;
+        }
+
+        return 48;
+    }
+
+    private function formatDurationLabel(int $hours): string
+    {
+        if ($hours < 24) {
+            return $hours.' jam';
+        }
+
+        $days = (int) ceil($hours / 24);
+
+        return $days.' hari';
     }
 }

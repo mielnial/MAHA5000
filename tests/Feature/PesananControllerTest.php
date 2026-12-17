@@ -13,8 +13,17 @@ class PesananControllerTest extends TestCase
 
     private function seedPegawaiAktif(): Pegawai
     {
-        $pegawai = Pegawai::query()->create([
+        Pegawai::query()->create([
             'id_pegawai' => 1,
+            'nama' => 'Owner Larisma',
+            'username' => 'owner',
+            'password_hash' => 'secret',
+            'peran' => 'owner',
+            'status_aktif' => true,
+        ]);
+
+        $pegawai = Pegawai::query()->create([
+            'id_pegawai' => 2,
             'nama' => 'Teh Rina',
             'username' => 'tehrina',
             'password_hash' => 'secret',
@@ -36,7 +45,7 @@ class PesananControllerTest extends TestCase
         $response = $this->getJson('/depan/pesanan/data');
 
         $response->assertOk()
-            ->assertJsonPath('employeeId', 1)
+            ->assertJsonPath('employeeId', 2)
             ->assertJsonCount(20, 'categories')
             ->assertJsonCount(0, 'orders');
     }
@@ -46,6 +55,7 @@ class PesananControllerTest extends TestCase
         $this->seed(KategoriPesananSeeder::class);
         $this->seedPegawaiAktif();
 
+        // Meskipun client mencoba mengirim id_pegawai=1 (Owner), server wajib mencatat pegawai login (2)
         $create = $this->postJson('/depan/pesanan', [
             'id_pegawai' => 1,
             'pemesan' => [
@@ -62,10 +72,13 @@ class PesananControllerTest extends TestCase
 
         $create->assertCreated()
             ->assertJsonPath('order.name', 'Nadia Putri')
+            ->assertJsonPath('order.employeeId', 2)
             ->assertJsonPath('order.total', 41000)
             ->assertJsonPath('order.paid', 0)
             ->assertJsonPath('order.paymentStatus', 'Belum lunas')
             ->assertJsonPath('order.status', 'Baru Masuk')
+            ->assertJsonPath('order.estimatedHours', 72)
+            ->assertJsonPath('order.estimatedLabel', '3 hari')
             ->assertJsonPath('order.note', 'Pisahkan baju putih');
 
         $orderId = $create->json('order.id');
@@ -77,6 +90,7 @@ class PesananControllerTest extends TestCase
 
         $this->assertDatabaseHas('pesanan', [
             'id_pesanan' => $orderId,
+            'id_pegawai' => 2,
             'id_kategori' => 'KAT-001',
             'metode_bayar' => 'Belum bayar',
             'status_pembayaran' => 'Belum lunas',
@@ -84,12 +98,16 @@ class PesananControllerTest extends TestCase
             'total' => 41000,
         ]);
 
-        // Tidak boleh ditandai Sudah Diambil jika belum lunas
+        // Tidak boleh lompat dari Baru Masuk langsung ke Sudah Diambil atau Siap Diambil
         $this->patchJson("/depan/pesanan/{$orderId}/status", [
             'status_pesanan' => 'Sudah Diambil',
         ])->assertUnprocessable();
 
-        // Lunasi pembayaran
+        $this->patchJson("/depan/pesanan/{$orderId}/status", [
+            'status_pesanan' => 'Siap Diambil',
+        ])->assertUnprocessable();
+
+        // Lunasi pembayaran, tetapi status masih Baru Masuk -> tetap tidak boleh langsung Sudah Diambil
         $this->patchJson("/depan/pesanan/{$orderId}/pembayaran", [
             'metode_bayar' => 'QRIS',
             'jumlah_bayar' => 41000,
@@ -98,11 +116,26 @@ class PesananControllerTest extends TestCase
             ->assertJsonPath('order.paymentStatus', 'Lunas')
             ->assertJsonPath('order.paid', 41000);
 
-        // Sekarang boleh ditandai Sudah Diambil
+        $this->patchJson("/depan/pesanan/{$orderId}/status", [
+            'status_pesanan' => 'Sudah Diambil',
+        ])->assertUnprocessable();
+
+        // Simulasikan Pegawai Belakang menyelesaikan proses hingga Siap Diambil
+        \App\Models\role\pegawaidepan\Pesanan::query()
+            ->whereKey($orderId)
+            ->update(['status_pesanan' => 'Siap Diambil']);
+
+        // Sekarang boleh ditandai Sudah Diambil oleh Pegawai Depan
         $this->patchJson("/depan/pesanan/{$orderId}/status", [
             'status_pesanan' => 'Sudah Diambil',
         ])->assertOk()
             ->assertJsonPath('order.status', 'Sudah Diambil');
+
+        // Dan boleh dibatalkan kembali ke Siap Diambil dari Sudah Diambil
+        $this->patchJson("/depan/pesanan/{$orderId}/status", [
+            'status_pesanan' => 'Siap Diambil',
+        ])->assertOk()
+            ->assertJsonPath('order.status', 'Siap Diambil');
     }
 
     public function test_back_operations_returns_every_service_for_a_multi_item_order(): void
