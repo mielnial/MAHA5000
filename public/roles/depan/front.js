@@ -152,8 +152,9 @@ function frontItemsWithEta(o) {
       '</div>'
     ).join('') + '</div>';
   }
-  return '<div class="front-service-list">' + itemsSummary(o) + '</div>' +
-    (o.estimatedDone ? '<div class="front-eta tiny muted">Rencana selesai: ' + esc(o.estimatedDone) + '</div>' : '');
+  return '<div class="front-service-list">' + itemsSummary(o) +
+    (o.estimatedDone ? '<div class="front-eta tiny muted">Rencana selesai: ' + esc(o.estimatedDone) + '</div>' : '') +
+    '</div>';
 }
 
 function frontReceipt(o) {
