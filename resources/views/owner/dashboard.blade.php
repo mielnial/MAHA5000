@@ -3,6 +3,48 @@
 @section('title', 'Ringkasan Usaha')
 
 @section('content')
+
+    <section class="owner-washer-banner" aria-label="Ilustrasi Larisma Laundry">
+        <div class="owner-washer-copy">
+            <div class="eyebrow">Larisma · Ruang Pemilik</div>
+            <h2>Usaha rapi,<br>terpantau pasti.</h2>
+            <p>Pantau pemasukan dan pengeluaran laundry.</p>
+        </div>
+
+        <div class="owner-washer-stage">
+            <div
+                class="owner-washer"
+                data-owner-washer-toggle
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Ketuk untuk memutar cucian"
+            >
+                <div class="owner-washer-controls">
+                    <span class="owner-washer-screen">40°</span>
+                    <i class="owner-washer-dial"></i>
+                </div>
+
+                <div class="owner-washer-door">
+                    <div class="owner-washer-glass">
+                        <div class="owner-washer-load">
+                            <i class="owner-garment owner-garment-blue"></i>
+                            <i class="owner-garment owner-garment-cream"></i>
+                            <i class="owner-garment owner-garment-rose"></i>
+                        </div>
+                        <i class="owner-wash-bubble owner-bubble-one"></i>
+                        <i class="owner-wash-bubble owner-bubble-two"></i>
+                        <i class="owner-wash-bubble owner-bubble-three"></i>
+                    </div>
+                </div>
+
+                <div class="owner-washer-base"></div>
+            </div>
+
+            <span class="owner-washer-tag">LARISMA / SARIJADI</span>
+        </div>
+    </section>
+
     <div class="page-head">
         <div>
             <div class="eyebrow">Larisma · Ruang Pemilik</div>
@@ -119,7 +161,9 @@
                             <th>Tanggal</th>
                             <th>Pelanggan / ID</th>
                             <th>Layanan</th>
-                            <th>Status</th>
+                            <th>Status pesanan</th>
+                            <th>Status bayar</th>
+                            <th>Sudah dibayar</th>
                             <th>Total</th>
                         </tr>
                     </thead>
@@ -140,8 +184,14 @@
                                         {{ $pesanan->kategoriPesanan?->nama_kategori ?? '-' }}
                                     @endif
                                 </td>
-                                <td data-label="Status">{{ $pesanan->status_pesanan ?? '-' }}</td>
-                                <td data-label="Total">Rp {{ number_format((float) $pesanan->total, 0, ',', '.') }}</td>
+                                <td data-label="Status pesanan">{{ $pesanan->status_pesanan ?? '-' }}</td>
+                                <td data-label="Status bayar">{{ $pesanan->status_pembayaran ?? '-' }}</td>
+                                <td data-label="Sudah dibayar">
+                                    Rp {{ number_format((float) $pesanan->jumlah_dibayar_owner, 0, ',', '.') }}
+                                </td>
+                                <td data-label="Total">
+                                    Rp {{ number_format((float) $pesanan->total, 0, ',', '.') }}
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
