@@ -18,10 +18,23 @@
                 <button type="submit" class="btn soft">Keluar</button>
             </form>
             <a class="btn soft" href="{{ route('owner.transactions') }}">Lihat Transaksi</a>
+            <a class="btn soft" href="{{ route('owner.expenses') }}">Lihat Pengeluaran</a>
+            <a class="btn soft" href="{{ route('owner.reports') }}">Lihat Laporan</a>
+                        <a class="btn soft" href="{{ route('owner.staff') }}">Kelola Pegawai</a>
         </header>
 
         <section aria-labelledby="periode-title">
             <h2 id="periode-title">Pilih Periode</h2>
+
+            @if ($errors->any())
+                <div class="cash-alert-banner" role="alert">
+                    <span class="cash-alert-symbol">!</span>
+                    <div>
+                        <strong>Filter tidak valid</strong>
+                        <p>{{ $errors->first() }}</p>
+                    </div>
+                </div>
+            @endif
 
             <form class="range-controls" action="{{ route('owner.dashboard') }}" method="GET">
                 <label for="tanggal_mulai">Dari tanggal</label>
@@ -32,12 +45,22 @@
                 <input id="tanggal_akhir" name="tanggal_akhir" type="date"
                     value="{{ $tanggal_akhir }}">
 
-                <button class="btn soft">Tampilkan</button>
+                <button class="btn soft" type="submit">Tampilkan</button>
+                <a class="btn soft" href="{{ route('owner.dashboard') }}">Reset</a>
             </form>
         </section>
 
         <section aria-labelledby="ringkasan-title">
             <h2 id="ringkasan-title">Ringkasan Periode</h2>
+
+            @php
+                $isDeficit = $selisih < 0;
+                $isPositive = $selisih > 0;
+                $balanceClass = $isDeficit ? 'cash-deficit' : ($isPositive ? 'cash-positive' : 'cash-balanced');
+                $balanceIconClass = $isDeficit ? 'red' : ($isPositive ? 'green' : 'gold');
+                $balanceSymbol = $isDeficit ? '!' : ($isPositive ? '+' : '=');
+                $balanceLabel = $isDeficit ? 'Defisit Kas Tercatat' : ($isPositive ? 'Surplus Kas Tercatat' : 'Kas Tercatat Seimbang');
+            @endphp
 
             <div class="grid stats">
                 <article class="stat">
@@ -58,15 +81,27 @@
                     <p class="stat-foot">Pembelian yang dicatat</p>
                 </article>
 
-                <article class="stat cash-positive">
+                <article class="stat {{ $balanceClass }}">
                     <div class="stat-top">
-                        <span class="stat-label">Selisih</span>
-                        <span class="stat-icon green" aria-hidden="true">=</span>
+                        <span class="stat-label">{{ $balanceLabel }}</span>
+                        <span class="stat-icon {{ $balanceIconClass }}" aria-hidden="true">{{ $balanceSymbol }}</span>
                     </div>
-                    <p class="stat-value">Rp {{ number_format($selisih, 0, ',', '.') }}</p>
+                    <p class="stat-value">
+                        {{ $isDeficit ? '- ' : '' }}Rp {{ number_format(abs($selisih), 0, ',', '.') }}
+                    </p>
                     <p class="stat-foot">Selisih ini bukan laba bersih</p>
                 </article>
             </div>
+
+            @if ($isDeficit)
+                <div class="cash-alert-banner" role="status">
+                    <span class="cash-alert-symbol">!</span>
+                    <div>
+                        <strong>Perhatian: pengeluaran tercatat lebih besar</strong>
+                        <p>Pengeluaran melebihi pemasukan sebesar Rp {{ number_format(abs($selisih), 0, ',', '.') }} pada periode yang dipilih.</p>
+                    </div>
+                </div>
+            @endif
         </section>
 
         <section aria-labelledby="pesanan-title">
@@ -88,9 +123,18 @@
                         <tbody>
                             @foreach($pesananTerbaru as $pesanan)
                                 <tr>
-                                    <td>{{$pesanan->tanggal_masuk?->format('d/m/Y') ?? '-'}}</td>
+                                    <td>{{ $pesanan->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
                                     <td>{{ $pesanan->pemesan?->nama ?? 'Pelanggan' }}</td>
-                                    <td>{{ $pesanan->kategoriPesanan?->nama_kategori ?? '-' }}</td>
+                                    <td>
+                                        @if ($pesanan->detailPesanan->isNotEmpty())
+                                            @foreach ($pesanan->detailPesanan as $detail)
+                                                {{ $detail->kategoriPesanan?->nama_kategori ?? 'Layanan' }}
+                                                ({{ $detail->jumlah }} {{ $detail->satuan }})<br>
+                                            @endforeach
+                                        @else
+                                            {{ $pesanan->kategoriPesanan?->nama_kategori ?? '-' }}
+                                        @endif
+                                    </td>
                                     <td>{{ $pesanan->status_pesanan ?? '-' }}</td>
                                     <td>Rp {{ number_format((float) $pesanan->total, 0, ',', '.') }}</td>
                                 </tr>

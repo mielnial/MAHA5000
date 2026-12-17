@@ -123,8 +123,10 @@ Route::prefix('owner')
         EnsureRole::class . ':owner',
     ])
     ->group(function (): void {
+        Route::get('/transaksi/export', [OwnerDashboardController::class, 'exportTransactions'])->name('transactions.export');
         Route::get('/transaksi', [OwnerDashboardController::class, 'transactions'])->name('transactions');
-        Route::get('/pengeluaran', [OwnerDashboardController::class, 'index'])->name('expenses');
-        Route::get('/laporan', [OwnerDashboardController::class, 'index'])->name('reports');
-        Route::get('/pegawai', [OwnerDashboardController::class, 'index'])->name('staff');
+        Route::get('/pengeluaran', [OwnerDashboardController::class, 'expenses'])->name('expenses');
+        Route::get('/laporan', [OwnerDashboardController::class, 'reports'])->name('reports');
+        Route::get('/pegawai', [OwnerDashboardController::class, 'staff'])->name('staff');
+        Route::patch('/pegawai/{id}/status', [OwnerDashboardController::class, 'toggleStaffStatus'])->name('staff.toggle-status');
     });
