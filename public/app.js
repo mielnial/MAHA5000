@@ -85,7 +85,7 @@ function header(title, desc, action = '') { const role = state.user.role || 'fro
 function statGlyph(icon) { const svg = body => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>'; const bank = '<rect x="3.5" y="8" width="17" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M6.5 11h.01M17.5 16h.01" stroke-linecap="round"/>'; const icons = { '↗': svg(bank), '↘': svg(bank), '≈': svg('<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 9h10M7 12h5m-5 4h10" stroke-linecap="round"/>'), '＝': svg('<circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8" stroke-linecap="round"/>'), '▤': svg('<path d="M6 3.5h9l3 3V21H6z"/><path d="M14.5 3.5V7H18M9 11h6m-6 3h6m-6 3h4" stroke-linecap="round" stroke-linejoin="round"/>'), '◌': svg('<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/>'), '✓': svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9" stroke-linecap="round" stroke-linejoin="round"/>'), 'Rp': svg('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6m-14 4v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>'), '!': svg('<path d="M12 3 22 20H2L12 3Z" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke-linecap="round"/>'), '＋': svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8" stroke-linecap="round"/>'), '▧': svg('<path d="m3 7 9-4 9 4-9 4-9-4Z" stroke-linejoin="round"/><path d="M3 7v10l9 4 9-4V7M12 11v10" stroke-linejoin="round"/>') }; return icons[icon] || '<span aria-hidden="true">' + icon + '</span>' }
 function stat(label, value, icon, foot, kind = '', cardClass = '') { return '<article class="card stat ' + cardClass + '"><div class="stat-top"><span class="stat-label">' + label + '</span><span class="stat-icon ' + kind + '" aria-hidden="true">' + statGlyph(icon) + '</span></div><div class="stat-value">' + value + '</div><div class="stat-foot">' + foot + '</div></article>' }
 function sclass(s) { return s === 'Diproses' ? 'processing' : s === 'Siap Diambil' ? 'ready' : s === 'Sudah Diambil' ? 'done' : '' }
-function orderRows(arr) { return arr.length ? arr.map(o => '<tr><td><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + o.id + '</span></span></div></td><td>' + itemsSummary(o) + '</td><td>' + fmt(o.total) + '</td><td>' + orderStatusCell(o) + '</td><td><span class="status ' + (o.paid >= o.total ? 'ready' : 'unpaid') + '">' + (o.paid >= o.total ? 'Lunas' : 'Belum lunas') + '</span></td><td><button class="text-btn" data-receipt="' + o.id + '">Nota</button></td></tr>').join('') : '<tr><td colspan="6"><div class="empty">Belum ada pesanan.</div></td></tr>' }
+function orderRows(arr) { return arr.length ? arr.map(o => '<tr><td data-label="Pelanggan / ID"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + '</span></span></div></td><td data-label="Layanan"><div class="front-service-list latest-order-services">' + itemsSummary(o) + '</div></td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status">' + orderStatusCell(o) + '</td><td data-label="Pembayaran"><span class="status ' + (o.paid >= o.total ? 'ready' : 'unpaid') + '">' + (o.paid >= o.total ? 'Lunas' : 'Belum lunas') + '</span></td><td data-label="Nota"><button class="text-btn" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('') : '<tr><td colspan="6"><div class="empty">Belum ada pesanan.</div></td></tr>' }
 function receipt(o) { return '<div class="receipt"><div class="receipt-head"><img class="receipt-logo" src="' + assetUrl('assets/logo-larisma.jpg') + '" alt="Larisma Laundry"><p>Sarijadi · Terima kasih sudah mempercayakan cucianmu</p></div><div class="receipt-line"><span>No. nota</span><span>' + o.id + '</span></div><div class="receipt-line"><span>Tanggal</span><span>' + o.date + '</span></div><div class="receipt-line"><strong>' + esc(o.name) + '</strong><span></span></div>' + orderItems(o).map(i => '<div class="receipt-line"><span>' + esc(i.service) + '<br><span class="tiny muted">' + qtyText(i) + ' × ' + fmt(i.rate) + '</span></span><span>' + fmt(i.subtotal) + '</span></div>').join('') + '<div class="receipt-line"><span>Pembayaran</span><span>' + o.method + '</span></div><div class="receipt-line receipt-total"><span>Total</span><span>' + fmt(o.total) + '</span></div><div class="receipt-note">Akan kami rawat sepenuh hati ✿</div><button class="btn outline no-print" style="width:100%;margin-top:12px" onclick="window.print()">▧ Cetak nota</button></div>' }
 function modal(title, body) { document.querySelector('.modal-bg')?.remove(); app.insertAdjacentHTML('beforeend', '<div class="modal-bg"><section class="modal"><div class="modal-head"><div><div class="eyebrow">Larisma Laundry</div><h3>' + title + '</h3></div><button class="close" id="closeModal">×</button></div>' + body + '</section></div>'); document.querySelector('#closeModal').onclick = () => document.querySelector('.modal-bg').remove(); document.querySelector('.modal-bg').onclick = e => { if (e.target.classList.contains('modal-bg')) e.currentTarget.remove() } }
 function profileDialog() {
@@ -116,7 +116,7 @@ function profileDialog() {
                 <div class="profile-section-heading"><h4>Ganti data login</h4><span>Konfirmasi dengan kata sandi saat ini</span></div>
                 <div class="form-grid">
                     <div class="field wide"><label>Kata sandi saat ini</label><input id="currentPassword" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi saat ini" required></div>
-                    <div class="field"><label>Kata sandi baru <span class="muted">opsional</span></label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>
+                    <div class="field"><label>Kata sandi baru</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>
                     <div class="field"><label>Ulangi kata sandi baru</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru"></div>
                 </div>
                 <div class="form-actions"><button class="btn primary" id="saveProfile" type="submit">Simpan perubahan</button></div>
@@ -129,7 +129,6 @@ function profileDialog() {
                     <button class="btn outline" type="button" id="chooseLaravelBackup">Impor backup</button>
                     <input type="file" id="laravelBackupFile" accept=".json,application/json" hidden>
                 </div>
-                <p class="profile-backup-note">Backup berisi data database untuk role ini; akun dan kata sandi tidak disertakan. Impor hanya menerima backup Laravel Larisma, memperbarui ID yang sama, dan tidak menghapus data lain.</p>
             </section>
         `);
         document.querySelector('.modal').classList.add('profile-account-modal');
@@ -206,7 +205,6 @@ function profileDialog() {
     const account = isOwner ? state.ownerAccount : state.staff.find(x => x.username === state.user.username);
     if (!account) { notify('Akun ini tidak ditemukan. Keluar lalu masuk kembali.'); return }
     const roleName = window.LarismaRoles[state.user.role]?.label || 'Pegawai';
-    const backupNote = window.LarismaRoles[state.user.role]?.backupNote || '';
     modal('Akun & keamanan', `
         <div class="profile-summary">
             <span class="avatar">${initials(account.name)}</span>
@@ -229,7 +227,7 @@ function profileDialog() {
             <div class="profile-section-heading"><h4>Ganti data login</h4><span>Konfirmasi dengan kata sandi saat ini</span></div>
             <div class="form-grid">
                 <div class="field wide"><label>Kata sandi saat ini</label><input id="currentPassword" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi saat ini"></div>
-                <div class="field"><label>Kata sandi baru <span class="muted">opsional</span></label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>
+                <div class="field"><label>Kata sandi baru</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>
                 <div class="field"><label>Ulangi kata sandi baru</label><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru"></div>
             </div>
             <div class="form-actions"><button class="btn primary" id="saveProfile">Simpan perubahan</button></div>
@@ -241,7 +239,6 @@ function profileDialog() {
                 <button class="btn outline" type="button" id="chooseBackup">Impor backup</button>
                 <input type="file" id="backupFile" accept=".json,application/json" hidden>
             </div>
-            <p class="profile-backup-note">${backupNote}</p>
         </section>
     `);
     document.querySelector('.modal').classList.add('profile-account-modal');
@@ -353,7 +350,7 @@ function shell() {
     const role = state.user.role || 'front', roleConfig = window.LarismaRoles[role] || window.LarismaRoles.front;
     return '<header class="topbar">' + logo() + '<div class="top-actions">' + (roleConfig.topActions ? roleConfig.topActions() : '') + (roleConfig.topBadge ? roleConfig.topBadge() : '') + '<button class="profile profile-trigger" type="button" id="openProfile" aria-label="Buka profil akun"><span class="avatar">' + initials(state.user.name) + '</span><span><span class="profile-name">' + esc(state.user.name) + '</span><span class="profile-role">' + roleConfig.label + '</span></span></button><button class="btn outline" id="logout" style="padding:8px 10px">Keluar</button></div></header><div class="shell role-' + role + '"><aside class="sidebar"><div class="side-label">' + roleConfig.label + '</div>' + roleConfig.nav.map(x => '<button class="nav ' + (state.view === x[0] ? 'active' : '') + '" data-view="' + x[0] + '"><span class="ico">' + x[1] + '</span>' + x[2] + '</button>').join('') + '</aside><section class="content" id="view"></section></div><nav class="mobile-nav">' + roleConfig.nav.map(x => '<button class="' + (state.view === x[0] ? 'active' : '') + '" data-view="' + x[0] + '"><span>' + x[1] + '</span>' + x[2] + '</button>').join('') + '</nav>';
 }
-function ordersPanel(arr) { return '<article class="card panel"><div class="panel-head"><div><h3>Pesanan terbaru</h3><p>Pantau status pesanan yang sedang berjalan.</p></div><button class="text-btn" data-view="orders">Lihat semua</button></div><div class="table-wrap"><table class="table"><thead><tr><th>Pelanggan / ID</th><th>Layanan</th><th>Total</th><th>Status</th><th>Pembayaran</th><th></th></tr></thead><tbody>' + orderRows(arr) + '</tbody></table></div></article>' }
+function ordersPanel(arr) { return '<article class="card panel latest-orders-panel"><div class="panel-head"><div><h3>Pesanan terbaru</h3><p>Pantau status pesanan yang sedang berjalan.</p></div><button class="text-btn" data-view="orders">Lihat semua</button></div><div class="table-wrap"><table class="table latest-orders-table"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th>Pelanggan / ID</th><th>Layanan</th><th>Total</th><th>Status</th><th>Pembayaran</th><th>Nota</th></tr></thead><tbody>' + orderRows(arr) + '</tbody></table></div></article>' }
 function bind() {
     document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => navigateView(b.dataset.view));
     document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { state.mode = b.dataset.mode; navigateView(state.mode === 'back' ? 'operations' : 'home'); });

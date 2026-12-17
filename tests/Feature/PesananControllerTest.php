@@ -13,7 +13,7 @@ class PesananControllerTest extends TestCase
 
     private function seedPegawaiAktif(): Pegawai
     {
-        return Pegawai::query()->create([
+        $pegawai = Pegawai::query()->create([
             'id_pegawai' => 1,
             'nama' => 'Teh Rina',
             'username' => 'tehrina',
@@ -21,6 +21,11 @@ class PesananControllerTest extends TestCase
             'peran' => 'pegawai',
             'status_aktif' => true,
         ]);
+
+        $this->actingAs($pegawai)
+            ->withSession(['work_area' => 'front']);
+
+        return $pegawai;
     }
 
     public function test_can_fetch_front_order_data(): void
@@ -98,6 +103,32 @@ class PesananControllerTest extends TestCase
             'status_pesanan' => 'Sudah Diambil',
         ])->assertOk()
             ->assertJsonPath('order.status', 'Sudah Diambil');
+    }
+
+    public function test_back_operations_returns_every_service_for_a_multi_item_order(): void
+    {
+        $this->seed(KategoriPesananSeeder::class);
+        $this->seedPegawaiAktif();
+
+        $created = $this->postJson('/depan/pesanan', [
+            'id_pegawai' => 1,
+            'pemesan' => ['nama' => 'Pelanggan Multi Layanan'],
+            'items' => [
+                ['id_kategori' => 'KAT-001', 'qty' => 2],
+                ['id_kategori' => 'KAT-009', 'qty' => 1],
+            ],
+            'metode_bayar' => 'Belum bayar',
+        ])->assertCreated();
+
+        $orderId = $created->json('order.id');
+
+        $this->withSession(['work_area' => 'back'])
+            ->getJson('/belakang/operasional/data')
+            ->assertOk()
+            ->assertJsonPath('orders.0.id', $orderId)
+            ->assertJsonCount(2, 'orders.0.items')
+            ->assertJsonPath('orders.0.items.0.service', 'Cuci Siap Pakai 2-3 Hari')
+            ->assertJsonPath('orders.0.items.1.service', 'Bantal / Guling');
     }
 
     public function test_validates_minimum_kg_and_overpayment(): void

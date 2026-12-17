@@ -6,8 +6,8 @@ use App\Models\Pegawai;
 use App\Models\role\pegawaibelakang\BarangStok;
 use App\Models\role\pegawaibelakang\PenerimaanStok;
 use App\Models\role\pegawaibelakang\PengeluaranStok;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -87,6 +87,12 @@ class StokController extends Controller
                 'detail.jumlah_pengambilan as jumlah',
             ]);
 
+        $barangDenganRiwayat = DB::table('menambah_stok')
+            ->select('id_barang')
+            ->union(DB::table('mengurangi_stok')->select('id_barang'))
+            ->pluck('id_barang')
+            ->flip();
+
         foreach ($pemakaian as $baris) {
             $sisaPemakaian = (float) $baris->jumlah;
             $idBarang = (string) $baris->id_barang;
@@ -106,7 +112,7 @@ class StokController extends Controller
             }
         }
 
-        $stock = $barang->map(function (BarangStok $item) use ($batchPerBarang): array {
+        $stock = $barang->map(function (BarangStok $item) use ($batchPerBarang, $barangDenganRiwayat): array {
             return [
                 'id' => (string) $item->id_barang,
                 'code' => (string) $item->kode_barang,
@@ -115,24 +121,190 @@ class StokController extends Controller
                 'qty' => (float) $item->stok_tersedia,
                 'min' => (float) $item->stok_minimum,
                 'batches' => $batchPerBarang[(string) $item->id_barang] ?? [],
+                'hasTransactions' => $barangDenganRiwayat->has((string) $item->id_barang),
             ];
         });
 
         return response()->json([
             'stock' => $stock,
             'expenses' => array_reverse($pengeluaranTerakhir),
-            'employeeId' => Pegawai::query()
-                ->where('status_aktif', true)
-                ->orderBy('id_pegawai')
-                ->value('id_pegawai'),
         ]);
+    }
+
+    public function stockHistory(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'jenis' => ['nullable', Rule::in(['masuk', 'keluar'])],
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $incoming = DB::table('menambah_stok as detail')
+            ->join('penerimaan_stok as header', 'header.id_penerimaan', '=', 'detail.id_penerimaan')
+            ->join('barang_stok as barang', 'barang.id_barang', '=', 'detail.id_barang')
+            ->join('pegawai', 'pegawai.id_pegawai', '=', 'header.id_pegawai')
+            ->select([
+                DB::raw("'masuk' as jenis"),
+                'header.id_penerimaan as id_transaksi',
+                'header.tanggal as tanggal',
+                'barang.kode_barang as kode_barang',
+                'barang.nama_barang as nama_barang',
+                'barang.satuan as satuan',
+                'detail.jumlah_beli as jumlah',
+                'detail.harga_per_unit as harga_per_unit',
+                'pegawai.nama as nama_pegawai',
+            ]);
+
+        $outgoing = DB::table('mengurangi_stok as detail')
+            ->join('pengeluaran_stok as header', 'header.id_pengeluaran', '=', 'detail.id_pengeluaran')
+            ->join('barang_stok as barang', 'barang.id_barang', '=', 'detail.id_barang')
+            ->join('pegawai', 'pegawai.id_pegawai', '=', 'header.id_pegawai')
+            ->select([
+                DB::raw("'keluar' as jenis"),
+                'header.id_pengeluaran as id_transaksi',
+                'header.tanggal as tanggal',
+                'barang.kode_barang as kode_barang',
+                'barang.nama_barang as nama_barang',
+                'barang.satuan as satuan',
+                'detail.jumlah_pengambilan as jumlah',
+                DB::raw('NULL as harga_per_unit'),
+                'pegawai.nama as nama_pegawai',
+            ]);
+
+        foreach ([['masuk', $incoming], ['keluar', $outgoing]] as [$jenis, $query]) {
+            if (($filters['jenis'] ?? null) && $filters['jenis'] !== $jenis) {
+                $query->whereRaw('1 = 0');
+
+                continue;
+            }
+
+            if (! empty($filters['dari'])) {
+                $query->whereDate('header.tanggal', '>=', $filters['dari']);
+            }
+
+            if (! empty($filters['sampai'])) {
+                $query->whereDate('header.tanggal', '<=', $filters['sampai']);
+            }
+
+            if (! empty($filters['q'])) {
+                $term = '%'.$filters['q'].'%';
+                $query->where(function ($builder) use ($term, $jenis): void {
+                    $builder->where('barang.nama_barang', 'like', $term)
+                        ->orWhere('barang.kode_barang', 'like', $term)
+                        ->orWhere('pegawai.nama', 'like', $term)
+                        ->orWhere('header.'.($jenis === 'masuk' ? 'id_penerimaan' : 'id_pengeluaran'), 'like', $term);
+                });
+            }
+        }
+
+        $history = DB::query()
+            ->fromSub($incoming->unionAll($outgoing), 'riwayat_stok')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id_transaksi')
+            ->orderBy('nama_barang')
+            ->paginate(25);
+
+        return response()->json([
+            'data' => $history->items(),
+            'currentPage' => $history->currentPage(),
+            'lastPage' => $history->lastPage(),
+            'total' => $history->total(),
+        ]);
+    }
+
+    public function storeItem(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'kode_barang' => ['required', 'string', 'max:12', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique('barang_stok', 'kode_barang')],
+            'nama_barang' => ['required', 'string', 'max:100'],
+            'satuan' => ['required', 'string', 'max:20'],
+            'stok_minimum' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+        ]);
+
+        $barang = BarangStok::query()->create([
+            ...$validated,
+            'id_barang' => $validated['kode_barang'],
+            'stok_tersedia' => 0,
+        ]);
+
+        return response()->json([
+            'message' => 'Barang baru berhasil ditambahkan. Stok awal 0; catat pembelian untuk menambah stok.',
+            'id' => $barang->id_barang,
+        ], 201);
+    }
+
+    public function updateItem(Request $request, BarangStok $barang): JsonResponse
+    {
+        $validated = $request->validate([
+            'kode_barang' => [
+                'required',
+                'string',
+                'max:12',
+                'regex:/^[A-Za-z0-9-]+$/',
+                Rule::unique('barang_stok', 'kode_barang')->ignore($barang->getKey(), 'id_barang'),
+            ],
+            'nama_barang' => ['required', 'string', 'max:100'],
+            'satuan' => ['required', 'string', 'max:20'],
+            'stok_minimum' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+        ]);
+
+        DB::transaction(function () use ($barang, $validated): void {
+            $lockedBarang = BarangStok::query()
+                ->whereKey($barang->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($validated['kode_barang'] !== $lockedBarang->kode_barang && (
+                $lockedBarang->penerimaanStok()->exists() || $lockedBarang->pengeluaranStok()->exists()
+            )) {
+                throw ValidationException::withMessages([
+                    'kode_barang' => 'Kode tidak bisa diubah karena barang sudah memiliki riwayat transaksi.',
+                ]);
+            }
+
+            $lockedBarang->id_barang = $validated['kode_barang'];
+            $lockedBarang->kode_barang = $validated['kode_barang'];
+            $lockedBarang->nama_barang = $validated['nama_barang'];
+            $lockedBarang->satuan = $validated['satuan'];
+            $lockedBarang->stok_minimum = $validated['stok_minimum'];
+            $lockedBarang->save();
+        });
+
+        return response()->json(['message' => 'Data katalog berhasil diperbarui.']);
+    }
+
+    public function destroyItem(BarangStok $barang): JsonResponse
+    {
+        $deleted = DB::transaction(function () use ($barang): bool {
+            $lockedBarang = BarangStok::query()
+                ->whereKey($barang->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((float) $lockedBarang->stok_tersedia > 0 || $lockedBarang->penerimaanStok()->exists() || $lockedBarang->pengeluaranStok()->exists()) {
+                return false;
+            }
+
+            $lockedBarang->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return response()->json([
+                'message' => 'Barang tidak dapat dihapus karena stoknya masih ada atau sudah memiliki riwayat transaksi.',
+            ], 409);
+        }
+
+        return response()->json(['message' => 'Barang berhasil dihapus dari katalog.']);
     }
 
     public function storeIncoming(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'penerimaan.tanggal' => ['required', 'date'],
-            'penerimaan.id_pegawai' => ['required', 'integer', Rule::exists('pegawai', 'id_pegawai')],
             'penerimaan.items' => ['required', 'array', 'min:1'],
             'penerimaan.items.*.id_barang' => [
                 'required',
@@ -151,13 +323,14 @@ class StokController extends Controller
 
         $data = $validated['penerimaan'];
         $idPenerimaan = str_replace('-', '', (string) Str::uuid());
+        $employeeId = (int) $request->user()->getAuthIdentifier();
 
-        DB::transaction(function () use ($data, $idPenerimaan): void {
-            $this->ensureActiveEmployee((int) $data['id_pegawai'], 'penerimaan.id_pegawai');
+        DB::transaction(function () use ($data, $idPenerimaan, $employeeId): void {
+            $this->ensureActiveEmployee($employeeId, 'penerimaan');
 
             $penerimaan = PenerimaanStok::query()->create([
                 'id_penerimaan' => $idPenerimaan,
-                'id_pegawai' => $data['id_pegawai'],
+                'id_pegawai' => $employeeId,
                 'tanggal' => $data['tanggal'],
                 'total_biaya' => 0,
             ]);
@@ -201,7 +374,6 @@ class StokController extends Controller
     {
         $validated = $request->validate([
             'pengeluaran.tanggal' => ['required', 'date'],
-            'pengeluaran.id_pegawai' => ['required', 'integer', Rule::exists('pegawai', 'id_pegawai')],
             'pengeluaran.items' => ['required', 'array', 'min:1'],
             'pengeluaran.items.*.id_barang' => [
                 'required',
@@ -219,13 +391,14 @@ class StokController extends Controller
 
         $data = $validated['pengeluaran'];
         $idPengeluaran = str_replace('-', '', (string) Str::uuid());
+        $employeeId = (int) $request->user()->getAuthIdentifier();
 
-        DB::transaction(function () use ($data, $idPengeluaran): void {
-            $this->ensureActiveEmployee((int) $data['id_pegawai'], 'pengeluaran.id_pegawai');
+        DB::transaction(function () use ($data, $idPengeluaran, $employeeId): void {
+            $this->ensureActiveEmployee($employeeId, 'pengeluaran');
 
             $pengeluaran = PengeluaranStok::query()->create([
                 'id_pengeluaran' => $idPengeluaran,
-                'id_pegawai' => $data['id_pegawai'],
+                'id_pegawai' => $employeeId,
                 'tanggal' => $data['tanggal'],
             ]);
 

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#092f72">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Larisma Laundry — Ruang Kerja</title>
-  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-prototype-sync-3">
-  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=15">
-  <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=8">
+  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-prototype-sync-8">
+  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=31">
+  <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=11">
   <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=6">
   @php
     $larismaUser = auth()->user();
@@ -40,7 +40,7 @@
         'staff' => route('owner.staff'),
       ],
       default => [
-        'home' => route('home'),
+        'home' => route('depan.home'),
         'orders' => route('depan.orders'),
         'cashier' => route('depan.cashier'),
       ],
@@ -65,6 +65,9 @@
       'backupImportUrl' => route('backup.import'),
       'operationsDataUrl' => route('belakang.operasional.data'),
       'orderStatusUrl' => route('belakang.pesanan.status', ['id' => '__ORDER_ID__']),
+      'stockHistoryUrl' => route('belakang.stok.riwayat'),
+      'stockCatalogUrl' => route('belakang.stok.katalog.store'),
+      'stockCatalogItemUrl' => route('belakang.stok.katalog.update', ['barang' => '__ITEM_ID__']),
     ];
   @endphp
   <script>
@@ -74,9 +77,9 @@
 <body>
   <main id="app"></main>
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="{{ asset('roles/depan/front.js') }}?v=15"></script>
-  <script src="{{ asset('roles/belakang/back.js') }}?v=12"></script>
+  <script src="{{ asset('roles/depan/front.js') }}?v=20"></script>
+  <script src="{{ asset('roles/belakang/back.js') }}?v=17"></script>
   <script src="{{ asset('roles/owner/owner.js') }}?v=6"></script>
-  <script src="{{ asset('app.js') }}?v=larisma-prototype-sync-8"></script>
+  <script src="{{ asset('app.js') }}?v=larisma-prototype-sync-12"></script>
 </body>
 </html>

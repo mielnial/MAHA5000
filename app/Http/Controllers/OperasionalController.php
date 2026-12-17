@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\role\pegawaidepan\Pesanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,66 +11,101 @@ use Illuminate\Validation\ValidationException;
 
 class OperasionalController extends Controller
 {
+    private const META_MARKER = "\n---META---\n";
+
     public function orders(): JsonResponse
     {
-        $rows = DB::table('pesanan as p')
-            ->leftJoin('pemesan as c', 'c.id_pemesan', '=', 'p.id_pemesan')
-            ->leftJoin('kategori_pesanan as k', 'k.id_kategori', '=', 'p.id_kategori')
-            ->orderByDesc('p.tanggal_masuk')
-            ->orderByDesc('p.id_pesanan')
-            ->get([
-                'p.id_pesanan as order_id',
-                'p.metode_bayar',
-                'p.status_pembayaran',
-                'p.tanggal_masuk',
-                'p.status_pesanan',
-                'p.total',
-                'c.nama as customer_name',
-                'c.no_hp as customer_phone',
-                'k.nama_kategori as service_name',
-                'k.satuan as service_unit',
-                'k.tarif as service_rate',
-            ]);
+        $orders = Pesanan::query()
+            ->with([
+                'pemesan:id_pemesan,nama,no_hp',
+                'kategoriPesanan:id_kategori,nama_kategori,tarif,satuan',
+                'detailPesanan.kategoriPesanan:id_kategori,nama_kategori,tarif,satuan',
+            ])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_pesanan')
+            ->get()
+            ->map(function (Pesanan $order): array {
+                [$meta] = $this->decodeOrderMetadata($order->catatan);
+                $total = (float) $order->total;
 
-        $orders = $rows->map(function (object $row): array {
-            $total = (float) $row->total;
-            $rate = (float) ($row->service_rate ?? 0);
-            $quantity = $rate > 0 ? round($total / $rate, 2) : 0;
-            $statusPembayaran = mb_strtolower((string) $row->status_pembayaran);
-            $method = trim((string) $row->metode_bayar) ?: 'Belum bayar';
-            $paid = str_contains($statusPembayaran, 'lunas') && ! str_contains($statusPembayaran, 'belum')
-                ? $total
-                : 0;
+                $items = $order->detailPesanan
+                    ->map(fn ($detail): array => [
+                        'categoryId' => (string) $detail->id_kategori,
+                        'service' => (string) ($detail->kategoriPesanan?->nama_kategori ?? 'Layanan'),
+                        'unit' => (string) $detail->satuan,
+                        'qty' => (float) $detail->jumlah,
+                        'rate' => (float) $detail->tarif_saat_pesan,
+                        'subtotal' => (float) $detail->subtotal,
+                    ])
+                    ->values()
+                    ->all();
 
-            return [
-                'id' => (string) $row->order_id,
-                'name' => (string) ($row->customer_name ?? 'Pelanggan'),
-                'phone' => (string) ($row->customer_phone ?? ''),
-                'service' => (string) ($row->service_name ?? 'Layanan'),
-                'items' => [[
-                    'service' => (string) ($row->service_name ?? 'Layanan'),
-                    'unit' => (string) ($row->service_unit ?? 'pcs'),
-                    'qty' => $quantity,
-                    'rate' => $rate,
-                    'subtotal' => $total,
-                ]],
-                'weight' => $quantity,
-                'total' => $total,
-                'paid' => $paid,
-                'method' => $method,
-                'status' => (string) ($row->status_pesanan ?: 'Baru Masuk'),
-                'dateISO' => substr((string) $row->tanggal_masuk, 0, 10),
-                'date' => (string) $row->tanggal_masuk,
-            ];
-        });
+                // Support older orders that saved item details in note metadata.
+                if ($items === [] && isset($meta['items']) && is_array($meta['items'])) {
+                    $items = array_values(array_filter($meta['items'], 'is_array'));
+                }
+
+                // Legacy one-service orders may only have pesanan.id_kategori.
+                if ($items === [] && $order->kategoriPesanan) {
+                    $category = $order->kategoriPesanan;
+                    $rate = (float) $category->tarif;
+                    $qty = $rate > 0 ? round($total / $rate, 2) : 0;
+                    $items = [[
+                        'categoryId' => (string) $category->id_kategori,
+                        'service' => (string) $category->nama_kategori,
+                        'unit' => (string) $category->satuan,
+                        'qty' => $qty,
+                        'rate' => $rate,
+                        'subtotal' => $total,
+                    ]];
+                }
+
+                $paymentStatus = mb_strtolower((string) $order->status_pembayaran);
+                $paid = isset($meta['paid']) && is_numeric($meta['paid'])
+                    ? (float) $meta['paid']
+                    : (str_contains($paymentStatus, 'lunas') && ! str_contains($paymentStatus, 'belum') ? $total : 0);
+
+                $enteredAt = $order->tanggal_masuk;
+
+                return [
+                    'id' => (string) $order->id_pesanan,
+                    'name' => (string) ($order->pemesan?->nama ?? 'Pelanggan'),
+                    'phone' => (string) ($order->pemesan?->no_hp ?? ''),
+                    'service' => collect($items)->pluck('service')->filter()->implode(', '),
+                    'items' => $items,
+                    'weight' => round(collect($items)->filter(fn (array $item): bool => strtolower((string) ($item['unit'] ?? '')) === 'kg')->sum(fn (array $item): float => (float) ($item['qty'] ?? 0)), 2),
+                    'total' => $total,
+                    'paid' => $paid,
+                    'method' => trim((string) $order->metode_bayar) ?: 'Belum bayar',
+                    'status' => (string) ($order->status_pesanan ?: 'Baru Masuk'),
+                    'dateISO' => $enteredAt?->toDateString() ?? '',
+                    'date' => $enteredAt?->toDateTimeString() ?? '',
+                ];
+            })
+            ->values();
 
         return response()->json(['orders' => $orders]);
+    }
+
+    /** @return array{0: array<string, mixed>} */
+    private function decodeOrderMetadata(?string $note): array
+    {
+        $text = (string) ($note ?? '');
+        $position = strpos($text, self::META_MARKER);
+
+        if ($position === false) {
+            return [[]];
+        }
+
+        $metadata = json_decode(substr($text, $position + strlen(self::META_MARKER)), true);
+
+        return [is_array($metadata) ? $metadata : []];
     }
 
     public function updateStatus(Request $request, string $id): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'string', Rule::in(['Baru Masuk', 'Diproses', 'Siap Diambil', 'Sudah Diambil'])],
+            'status' => ['required', 'string', Rule::in(['Baru Masuk', 'Diproses', 'Siap Diambil'])],
         ]);
 
         $updated = DB::table('pesanan')

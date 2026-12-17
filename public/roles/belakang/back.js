@@ -1,14 +1,11 @@
 // Tampilan dan aturan layar staf bagian belakang. Shared state/helpers berada di app.js.
-function backHome() { const low = state.stock.filter(item => item.qty <= item.min).length; return header('Ruang staf bagian belakang', 'Fokus kerja: proses cucian dan kelola barang persediaan.', '<span class="pill"><i class="dot"></i> Staf belakang</span>') + '<div class="grid stats">' + stat('Antrean belum selesai', state.backOrders.filter(o => o.status !== 'Sudah Diambil').length, '◉', 'Pesanan untuk diproses') + stat('Sedang diproses', state.backOrders.filter(o => o.status === 'Diproses').length, '◌', 'Pekerjaan berjalan', 'gold') + stat('Barang menipis', low, '!', 'Periksa kebutuhan stok', low ? 'red' : 'green') + '</div><div class="quick-actions back-actions"><button class="quick" data-view="operations"><div class="qi">' + serviceGroupArtwork('Kiloan') + '</div><strong>Proses cucian</strong><span>Perbarui status cucian</span></button><button class="quick" data-view="stock"><div class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div><strong>Kelola persediaan</strong><span>Catat barang masuk dan pemakaian</span></button></div>' + ordersPanel(state.backOrders.filter(o => o.status !== 'Sudah Diambil').slice(0, 4)); }
+function backHome() { const low = state.stock.filter(item => item.qty <= item.min).length; return header('Ruang staf bagian belakang', 'Fokus kerja: proses cucian dan kelola barang persediaan.', '<span class="pill"><i class="dot"></i> Staf belakang</span>') + '<div class="grid stats back-stats ' + (low ? 'has-low' : 'stock-ok') + '">' + stat('Antrean belum selesai', state.backOrders.filter(o => o.status !== 'Sudah Diambil').length, '◉', 'Pesanan untuk diproses') + stat('Sedang diproses', state.backOrders.filter(o => o.status === 'Diproses').length, '◌', 'Pekerjaan berjalan', 'gold') + stat('Barang menipis', low, '!', 'Periksa kebutuhan stok', low ? 'red' : 'green') + '</div><div class="quick-actions back-actions"><button class="quick" data-view="operations"><div class="qi">' + serviceGroupArtwork('Kiloan') + '</div><strong>Proses cucian</strong><span>Perbarui status cucian</span></button><button class="quick" data-view="stock"><div class="qi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></div><strong>Kelola persediaan</strong><span>Catat barang masuk dan pemakaian</span></button></div>' + ordersPanel(state.backOrders.filter(o => o.status !== 'Sudah Diambil').slice(0, 4)); }
 function backOperations() {
     const list = state.backOrders.filter(order => order.status !== 'Sudah Diambil');
-    const rows = list.length ? list.map(order => '<tr><td>' + esc(order.name) + '<br><span class="tiny muted">' + esc(order.id) + '</span></td><td>' + itemsSummary(order) + '</td><td>' + esc(order.date) + '</td><td><span class="status ' + sclass(order.status) + '">' + esc(order.status) + '</span></td><td><select class="select change-status" data-id="' + esc(order.id) + '" aria-label="Ubah status pesanan ' + esc(order.id) + '"><option ' + (order.status === 'Baru Masuk' ? 'selected' : '') + '>Baru Masuk</option><option ' + (order.status === 'Diproses' ? 'selected' : '') + '>Diproses</option><option ' + (order.status === 'Siap Diambil' ? 'selected' : '') + '>Siap Diambil</option><option ' + (order.status === 'Sudah Diambil' ? 'selected' : '') + '>Sudah Diambil</option></select></td></tr>').join('') : '<tr><td colspan="5"><div class="empty">Belum ada antrean pesanan di database.</div></td></tr>';
+    const rows = list.length ? list.map(order => '<tr><td>' + esc(order.name) + '<br><span class="tiny muted">' + esc(order.id) + '</span></td><td>' + itemsSummary(order) + '</td><td>' + esc(order.date) + '</td><td><span class="status ' + sclass(order.status) + '">' + esc(order.status) + '</span></td><td><select class="select change-status" data-id="' + esc(order.id) + '" aria-label="Ubah status pesanan ' + esc(order.id) + '"><option ' + (order.status === 'Baru Masuk' ? 'selected' : '') + '>Baru Masuk</option><option ' + (order.status === 'Diproses' ? 'selected' : '') + '>Diproses</option><option ' + (order.status === 'Siap Diambil' ? 'selected' : '') + '>Siap Diambil</option></select></td></tr>').join('') : '<tr><td colspan="5"><div class="empty">Belum ada antrean pesanan di database.</div></td></tr>';
     return header('Ruang operasional', 'Daftar kerja staf bagian belakang: proses cucian, cek stok, dan catat kebutuhan.', '<span class="pill">Staf bagian belakang</span>') + '<article class="card panel"><div class="panel-head"><div><h3>Antrean kerja laundry</h3><p>Perubahan status tersimpan ke database dan terlihat oleh pegawai depan.</p></div><button class="btn soft" data-view="stock">▧ Buka stok</button></div><div class="table-wrap"><table class="table"><thead><tr><th>Pesanan</th><th>Layanan</th><th>Masuk</th><th>Status</th><th>Ubah status</th></tr></thead><tbody>' + rows + '</tbody></table></div></article>';
 }
-function backStock() {
-    let cards = state.stock.map(s => '<article class="card stock-item ' + (s.qty <= s.min ? 'stock-alert' : '') + '"><div class="stock-top"><span class="stock-emoji" aria-hidden="true">' + stockArtwork(s) + '</span><span class="pill ' + (s.qty <= s.min ? 'blink' : '') + '">' + (s.qty <= s.min ? 'Menipis' : 'Tersedia') + '</span></div><div class="tiny muted">' + s.code + '</div><h4>' + s.name + '</h4><div class="qty">' + s.qty + ' <span class="tiny muted">' + s.unit + '</span></div><div class="' + (s.qty <= s.min ? 'low' : 'tiny muted') + '">' + (s.qty <= s.min ? 'Perlu restok · batas ' + s.min + ' ' + s.unit : 'Batas minimum ' + s.min + ' ' + s.unit) + '</div><button class="btn primary stock-action" data-use="' + s.id + '">Catat stok keluar</button></article>').join(''); let batchRows = state.stock.flatMap(s => s.batches.map(b => '<tr><td>' + b.boughtISO + '</td><td>' + s.code + ' · ' + s.name + '</td><td>' + b.qty + ' ' + s.unit + '</td><td>' + b.remaining + ' ' + s.unit + '</td><td>' + fmt(b.unitPrice) + '</td></tr>')).join(''); return header('Stok & belanja kebutuhan', 'Kode barang tetap; harga dicatat per pembelian, jadi harga lama tidak tertimpa.', '<button class="btn primary" id="buyBtn">＋ Catat pembelian</button>') + '<div class="grid stock-grid">' + cards + '</div><article class="card panel" style="margin-top:14px"><div class="panel-head"><div><h3>Sisa stok per harga beli</h3><p>Pemakaian stok mengurangi batch yang paling lama lebih dulu.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal masuk</th><th>Kode / Barang</th><th>Jumlah awal</th><th>Sisa batch</th><th>Harga per unit</th></tr></thead><tbody>' + batchRows + '</tbody></table></div></article><article class="card panel" style="margin-top:13px"><div class="panel-head"><div><h3>Pembelian terakhir</h3><p>Harga beli tersimpan pada tiap transaksi.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Kode / Barang</th><th>Jumlah</th><th>Harga satuan</th><th>Total uang keluar</th></tr></thead><tbody>' + state.expenses.map(e => '<tr><td>' + e.dateISO + '</td><td>' + e.code + '<br>' + e.item + '</td><td>' + e.qty + '</td><td>' + fmt(e.unitPrice || 0) + '</td><td>' + fmt(e.total) + '</td></tr>').join('') + '</tbody></table></div></article>'
-}
-function backBind() {
+function backBindLegacy() {
     document.querySelectorAll('.change-status').forEach(select => {
         select.onchange = async () => {
             const order = state.backOrders.find(item => String(item.id) === select.dataset.id);
@@ -45,11 +42,9 @@ function backBind() {
 
             const previousStatus = order.status;
             order.status = select.value;
-            if (order.status === 'Sudah Diambil' && previousStatus !== 'Sudah Diambil') order.pickedUpISO = todayISO();
-            else if (order.status !== 'Sudah Diambil') delete order.pickedUpISO;
             save();
             render();
-            notify(order.status === 'Sudah Diambil' ? 'Pesanan ditandai sudah diambil pada ' + pickupDateLabel(order).replace(/<[^>]*>/g, '').replace(/^Diambil /, '') + '.' : 'Status pesanan diperbarui.');
+            notify(previousStatus === order.status ? 'Status cucian tidak berubah.' : 'Status cucian diperbarui.');
         };
     });
     document.querySelectorAll('[data-use]').forEach(button => button.onclick = () => useStock(button.dataset.use));
@@ -57,7 +52,6 @@ function backBind() {
 }
 let stockApiLoaded = false;
 let stockApiLoading = false;
-let stockEmployeeId = null;
 let ordersApiLoaded = false;
 let ordersApiLoading = false;
 
@@ -77,11 +71,9 @@ async function loadStockFromLaravel() {
     if (!response.ok) throw new Error(data.message || 'Gagal membaca data stok.');
     state.stock = data.stock || [];
     state.expenses = data.expenses || [];
-    stockEmployeeId = data.employeeId;
 }
 
 async function saveStockToLaravel(url, payload) {
-    if (!stockEmployeeId) throw new Error('Belum ada pegawai aktif di database untuk mencatat transaksi.');
     const token = document.querySelector('meta[name=csrf-token]')?.content;
     const response = await fetch(url, {
         method: 'POST',
@@ -95,10 +87,13 @@ async function saveStockToLaravel(url, payload) {
         throw new Error(validation || data.message || 'Transaksi gagal disimpan.');
     }
     await loadStockFromLaravel();
+    if (stockHistoryLoaded) {
+        await loadStockHistory(1);
+    }
     return data.message || 'Transaksi berhasil disimpan.';
 }
 
-async function backAfterRender() {
+async function backAfterRenderLegacy() {
     if (!window.LarismaLaravel || state.user?.role !== 'back') return;
     const pending = [];
     if (!ordersApiLoaded && !ordersApiLoading) {
@@ -145,8 +140,257 @@ function stockArtwork(item) {
 
 function parseMoneyInput(value) { return Number(String(value).replace(/\D/g, '')) || 0 }
 
-function purchaseDialog() { modal('Catat pembelian kebutuhan', '<div class="form-grid"><div class="field wide"><label>Barang</label><select id="buyItem">' + state.stock.map(s => '<option value="' + s.id + '">' + s.code + ' · ' + s.name + '</option>').join('') + '</select></div><div class="field"><label>Tanggal pembelian</label><input id="buyDate" type="date" value="' + todayISO() + '"></div><div class="field"><label id="buyQtyLabel">Jumlah dibeli</label><input id="buyQty" type="number" min="1" step="1" value="1"></div><div class="field"><label id="buyPriceLabel">Harga per unit saat beli</label><input id="buyPrice" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 22.000"></div><div class="field"><label>Total uang keluar</label><input id="buyTotal" readonly value="Rp0"></div></div><div class="notice">Masukkan jumlah barang dalam satuannya dan harga untuk setiap satuan. Total pembelian otomatis menjadi uang keluar, sedangkan jumlah barang menambah stok.</div><div class="form-actions"><button class="btn primary" id="saveBuy">Simpan pembelian</button></div></div>'); let item = document.querySelector('#buyItem'), q = document.querySelector('#buyQty'), p = document.querySelector('#buyPrice'), total = document.querySelector('#buyTotal'), calc = () => total.value = fmt(Number(q.value) * parseMoneyInput(p.value)), setUnit = () => { let s = state.stock.find(x => x.id === item.value); document.querySelector('#buyQtyLabel').textContent = 'Jumlah dibeli (' + s.unit + ')'; document.querySelector('#buyPriceLabel').textContent = 'Harga per ' + s.unit + ' saat beli'; q.min = stockQtyMin(s); q.step = stockQtyStep(s); if (q.value && !stockQtyValid(Number(q.value), s)) q.value = '1'; calc() }; item.onchange = setUnit; setUnit(); q.oninput = calc; p.oninput = () => { let value = p.value, cursor = p.selectionStart ?? value.length, digitsBefore = value.slice(0, cursor).replace(/\D/g, '').length, digits = value.replace(/\D/g, ''); p.value = digits ? Number(digits).toLocaleString('id-ID') : ''; let next = 0, seen = 0; while (next < p.value.length && seen < digitsBefore) { if (/\d/.test(p.value[next])) seen++; next++ } p.setSelectionRange(next, next); calc() }; document.querySelector('#saveBuy').onclick = async () => { let s = state.stock.find(x => x.id === item.value), qty = Number(q.value), unitPrice = parseMoneyInput(p.value), dateISO = document.querySelector('#buyDate').value; if (!dateISO || !unitPrice) { notify('Lengkapi tanggal, jumlah, dan harga per satuan.'); return } if (!stockQtyValid(qty, s)) { notify(stockQtyAllowsFraction(s) ? 'Jumlah harus lebih dari 0 dan kelipatan 0,1 ' + s.unit + '.' : 'Jumlah ' + s.unit + ' harus bilangan bulat minimal 1.'); return } const button = document.querySelector('#saveBuy'); button.disabled = true; try { const message = await saveStockToLaravel('/belakang/stok/barang-masuk', { penerimaan: { tanggal: dateISO, id_pegawai: stockEmployeeId, items: [{ id_barang: s.id, jumlah: qty, harga_per_unit: unitPrice }] } }); render(); notify(message); } catch (error) { button.disabled = false; notify(error.message); } } }
 
-function useStock(id) { let s = state.stock.find(x => x.id === id); modal('Catat pemakaian stok', '<p class="muted" style="font-size:11px">Stok akan dikurangi dari batch pembelian paling lama (FIFO).</p><div class="field"><label>Jumlah ' + s.unit + ' digunakan · tersedia ' + s.qty + '</label><input id="useQty" type="number" min="' + stockQtyMin(s) + '" step="' + stockQtyStep(s) + '" max="' + s.qty + '" value="1"></div><div class="field" style="margin-top:10px"><label>Tanggal pemakaian</label><input id="useDate" type="date" value="' + todayISO() + '"></div><div class="form-actions"><button class="btn primary" id="saveUse">Simpan pemakaian</button></div>'); let input = document.querySelector('#useQty'); if (input.value && Number(input.value) > s.qty && s.qty > 0) input.value = String(s.qty); document.querySelector('#saveUse').onclick = async () => { let qty = Number(input.value), dateISO = document.querySelector('#useDate').value; if (!dateISO || !stockQtyValid(qty, s)) { notify(stockQtyAllowsFraction(s) ? 'Jumlah harus lebih dari 0 dan kelipatan 0,1 ' + s.unit + '.' : 'Jumlah ' + s.unit + ' harus bilangan bulat minimal 1.'); return } if (qty > s.qty) { notify('Jumlah melebihi stok tersedia.'); return } const button = document.querySelector('#saveUse'); button.disabled = true; try { const message = await saveStockToLaravel('/belakang/stok/barang-keluar', { pengeluaran: { tanggal: dateISO, id_pegawai: stockEmployeeId, items: [{ id_barang: s.id, jumlah_pengambilan: qty }] } }); render(); notify(message); } catch (error) { button.disabled = false; notify(error.message); } } }window.LarismaRoles = window.LarismaRoles || {}; window.LarismaRoles.back = { backupLabel: 'Pegawai bagian belakang', backupFile: 'pegawai-bagian-belakang', backupNote: 'Backup ini mencakup antrean proses dan data stok bagian belakang. Impor hanya memperbarui bagian belakang.', exportBackup: () => ({ back: { orders: structuredClone(state.backOrders), stock: structuredClone(state.stock), expenses: structuredClone(state.expenses), movements: structuredClone(state.movements), stockCatalogVersion: state.stockCatalogVersion } }), applyBackup: ({ back }) => { state.backOrders = structuredClone(back.orders); state.stock = structuredClone(back.stock); state.expenses = structuredClone(back.expenses); state.movements = structuredClone(back.movements); state.stockCatalogVersion = Number(back.stockCatalogVersion); const progress = new Map(state.backOrders.map(order => [order.id, order])); state.frontOrders = state.frontOrders.map(order => { const operational = progress.get(order.id); return operational ? { ...order, status: operational.status || order.status, pickedUpISO: operational.pickedUpISO || order.pickedUpISO } : order; }); }, label: "Pegawai bagian belakang", nav: [["home", "⌂", "Beranda"], ["operations", "◉", "Operasional"], ["stock", "▧", "Stok & Belanja"]], views: ["home", "operations", "stock"], home: backHome, operations: backOperations, stock: backStock, bind: backBind, afterRender: backAfterRender };
+
+let stockHistory = { data: [], currentPage: 1, lastPage: 1, total: 0 };
+let stockHistoryFilters = { q: '', jenis: '', dari: '', sampai: '' };
+let stockHistoryLoaded = false;
+let stockHistoryLoading = false;
+
+function backStock() {
+    const cards = state.stock.map(item => '<article class="card stock-item ' + (item.qty <= item.min ? 'stock-alert' : '') + '"><div class="stock-top"><span class="stock-emoji" aria-hidden="true">' + stockArtwork(item) + '</span><span class="pill ' + (item.qty <= item.min ? 'blink' : '') + '">' + (item.qty <= item.min ? 'Menipis' : 'Tersedia') + '</span></div><div class="tiny muted">' + esc(item.code) + '</div><h4>' + esc(item.name) + '</h4><div class="qty">' + item.qty + ' <span class="tiny muted">' + esc(item.unit) + '</span></div><div class="' + (item.qty <= item.min ? 'low' : 'tiny muted') + '">' + (item.qty <= item.min ? 'Perlu restok · batas ' + item.min + ' ' + esc(item.unit) : 'Batas minimum ' + item.min + ' ' + esc(item.unit)) + '</div><button class="btn primary stock-action" data-use="' + esc(item.id) + '">Catat stok keluar</button></article>').join('');
+    const batchRows = state.stock.flatMap(item => item.batches.map(batch => '<tr><td>' + esc(batch.boughtISO) + '</td><td>' + esc(item.code) + ' · ' + esc(item.name) + '</td><td>' + batch.qty + ' ' + esc(item.unit) + '</td><td>' + batch.remaining + ' ' + esc(item.unit) + '</td><td>' + fmt(batch.unitPrice) + '</td></tr>')).join('') || '<tr><td colspan="5"><div class="empty">Belum ada transaksi pembelian.</div></td></tr>';
+    const purchases = state.expenses.map(entry => '<tr><td>' + esc(entry.dateISO) + '</td><td>' + esc(entry.code) + '<br>' + esc(entry.item) + '</td><td>' + esc(entry.qty) + '</td><td>' + fmt(entry.unitPrice || 0) + '</td><td>' + fmt(entry.total) + '</td></tr>').join('') || '<tr><td colspan="5"><div class="empty">Belum ada transaksi pembelian.</div></td></tr>';
+    const transactions = stockHistory.data.map(entry => {
+        const masuk = entry.jenis === 'masuk';
+        const total = masuk ? Number(entry.jumlah) * Number(entry.harga_per_unit || 0) : null;
+        return '<tr><td>' + esc(entry.tanggal) + '</td><td>' + (masuk ? 'Barang masuk' : 'Barang keluar') + '</td><td>' + esc(entry.kode_barang) + '<br>' + esc(entry.nama_barang) + '</td><td>' + Number(entry.jumlah) + ' ' + esc(entry.satuan) + '</td><td>' + (masuk ? fmt(entry.harga_per_unit) : '—') + '</td><td>' + (masuk ? fmt(total) : '—') + '</td><td>' + esc(entry.nama_pegawai) + '</td></tr>';
+    }).join('') || '<tr><td colspan="7"><div class="empty">Tidak ada transaksi yang cocok.</div></td></tr>';
+    const historyPager = stockHistory.total ? '<div class="history-pager"><span>Halaman ' + stockHistory.currentPage + ' dari ' + stockHistory.lastPage + ' · ' + stockHistory.total + ' baris</span><div><button class="btn soft" data-history-page="' + (stockHistory.currentPage - 1) + '" ' + (stockHistory.currentPage <= 1 ? 'disabled' : '') + '>Sebelumnya</button> <button class="btn soft" data-history-page="' + (stockHistory.currentPage + 1) + '" ' + (stockHistory.currentPage >= stockHistory.lastPage ? 'disabled' : '') + '>Berikutnya</button></div></div>' : '';
+
+    return header('Stok & belanja kebutuhan', 'Kode barang tetap; harga dicatat per pembelian, jadi harga lama tidak tertimpa.', '<button class="btn primary" id="buyBtn">＋ Catat pembelian</button>') +
+        '<div class="grid stock-grid">' + (cards || '<div class="empty">Belum ada barang di katalog.</div>') + '</div>' +
+        '<article class="card panel" style="margin-top:14px"><div class="panel-head"><div><h3>Sisa stok per harga beli</h3><p>Pemakaian stok mengurangi batch pembelian paling lama lebih dulu.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal masuk</th><th>Kode / Barang</th><th>Jumlah awal</th><th>Sisa batch</th><th>Harga per unit</th></tr></thead><tbody>' + batchRows + '</tbody></table></div></article>' +
+        '<article class="card panel" style="margin-top:13px"><div class="panel-head"><div><h3>Pembelian terakhir</h3><p>Harga beli tersimpan pada tiap transaksi.</p></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Kode / Barang</th><th>Jumlah</th><th>Harga satuan</th><th>Total uang keluar</th></tr></thead><tbody>' + purchases + '</tbody></table></div></article>' +
+        '<article class="card panel stock-history-panel" style="margin-top:13px"><div class="panel-head"><div><h3>Riwayat stok masuk dan keluar</h3><p>Cari berdasarkan barang, kode, pegawai, atau nomor transaksi.</p></div></div><form id="stockHistoryFilter" class="stock-history-filters"><input class="input" name="q" type="search" value="' + esc(stockHistoryFilters.q) + '" placeholder="Cari barang, kode, pegawai, atau transaksi"><select class="select" name="jenis"><option value="">Semua jenis</option><option value="masuk" ' + (stockHistoryFilters.jenis === 'masuk' ? 'selected' : '') + '>Barang masuk</option><option value="keluar" ' + (stockHistoryFilters.jenis === 'keluar' ? 'selected' : '') + '>Barang keluar</option></select><label>Dari <input class="input" name="dari" type="date" value="' + esc(stockHistoryFilters.dari) + '"></label><label>Sampai <input class="input" name="sampai" type="date" value="' + esc(stockHistoryFilters.sampai) + '"></label><button class="btn soft" type="submit">Cari riwayat</button></form><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kode / Barang</th><th>Jumlah</th><th>Harga satuan</th><th>Total pembelian</th><th>Dicatat oleh</th></tr></thead><tbody>' + transactions + '</tbody></table></div>' + historyPager + '</article>';
+}
+
+const existingBackBind = backBindLegacy;
+function backBind() {
+    existingBackBind();
+    const filterForm = document.querySelector('#stockHistoryFilter');
+    const applyHistoryFilters = async () => {
+        if (!filterForm) return;
+        const form = new FormData(filterForm);
+        stockHistoryFilters = Object.fromEntries(['q', 'jenis', 'dari', 'sampai'].map(key => [key, String(form.get(key) || '')]));
+        try {
+            await loadStockHistory(1);
+            stockHistoryLoaded = true;
+            render();
+        } catch (error) {
+            notify(error.message);
+        }
+    };
+    filterForm?.addEventListener('submit', event => {
+        event.preventDefault();
+        applyHistoryFilters();
+    });
+    filterForm?.querySelectorAll('select, input[type="date"]').forEach(control => {
+        control.addEventListener('change', applyHistoryFilters);
+    });
+    document.querySelectorAll('[data-history-page]').forEach(button => button.addEventListener('click', async () => {
+        const page = Number(button.dataset.historyPage);
+        if (page >= 1 && page <= stockHistory.lastPage) {
+            try {
+                await loadStockHistory(page);
+                render();
+            } catch (error) {
+                notify(error.message);
+            }
+        }
+    }));
+}
+
+const existingBackAfterRender = backAfterRenderLegacy;
+async function backAfterRender() {
+    await existingBackAfterRender();
+    if (window.LarismaLaravel && state.user?.role === 'back' && state.view === 'stock' && !stockHistoryLoaded && !stockHistoryLoading) {
+        stockHistoryLoading = true;
+        try {
+            await loadStockHistory(1);
+            stockHistoryLoaded = true;
+            render();
+        } catch (error) {
+            notify('Riwayat stok belum bisa dimuat: ' + error.message);
+        } finally {
+            stockHistoryLoading = false;
+        }
+    }
+}
+
+async function loadStockHistory(page = 1) {
+    const params = new URLSearchParams({ ...stockHistoryFilters, page: String(page) });
+    Object.keys(stockHistoryFilters).forEach(key => { if (!stockHistoryFilters[key]) params.delete(key); });
+    const response = await fetch(window.LarismaLaravel.stockHistoryUrl + '?' + params.toString(), {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'Gagal membaca riwayat stok.');
+    stockHistory = result;
+}
+
+async function stockCatalogRequest(url, method, payload = null) {
+    const headers = {
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+    };
+    if (payload) headers['Content-Type'] = 'application/json';
+    const response = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers,
+        body: payload ? JSON.stringify(payload) : undefined,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().join(' ') || result.message || 'Perubahan katalog gagal.');
+    return result;
+}
+
+function stockCatalogDialog(id = null) {
+    const item = id ? state.stock.find(row => row.id === id) : null;
+    if (id && !item) return;
+    const codeIsLocked = Boolean(item?.hasTransactions);
+    modal(item ? 'Ubah data barang' : 'Tambah barang ke katalog', '<form id="stockCatalogForm" class="form-grid"><div class="field"><label for="catalogCode">Kode barang</label><input id="catalogCode" name="kode_barang" maxlength="12" required value="' + esc(item?.code || '') + '" ' + (codeIsLocked ? 'readonly' : '') + '><small>' + (codeIsLocked ? 'Kode terkunci karena barang sudah memiliki riwayat transaksi.' : 'Maksimal 12 karakter; contoh BRG-011.') + '</small></div><div class="field"><label for="catalogName">Nama barang</label><input id="catalogName" name="nama_barang" maxlength="100" required value="' + esc(item?.name || '') + '"></div><div class="field"><label for="catalogUnit">Satuan</label><input id="catalogUnit" name="satuan" maxlength="20" required placeholder="contoh: liter, kg, roll" value="' + esc(item?.unit || '') + '"></div><div class="field"><label for="catalogMinimum">Batas stok minimum</label><input id="catalogMinimum" name="stok_minimum" type="number" min="0" step="0.01" required value="' + (item ? Number(item.min) : '0') + '"></div><div class="field wide"><small>Stok awal barang baru adalah 0. Tambahkan jumlahnya lewat tombol Catat pembelian supaya tercatat sebagai transaksi.</small></div><div class="form-actions wide"><button class="btn primary" type="submit">Simpan barang</button>' + (item ? '<button class="btn soft" id="removeStockItem" type="button">Hapus barang</button>' : '') + '</div></form>');
+    document.querySelector('#stockCatalogForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const payload = Object.fromEntries(['kode_barang', 'nama_barang', 'satuan', 'stok_minimum'].map(key => [key, String(form.get(key) || '').trim()]));
+        const button = event.currentTarget.querySelector('[type=submit]');
+        button.disabled = true;
+        try {
+            const url = item
+                ? window.LarismaLaravel.stockCatalogItemUrl.replace('__ITEM_ID__', encodeURIComponent(item.id))
+                : window.LarismaLaravel.stockCatalogUrl;
+            const result = await stockCatalogRequest(url, item ? 'PATCH' : 'POST', payload);
+            document.querySelector('.modal-bg')?.remove();
+            await loadStockFromLaravel();
+            render();
+            notify(result.message);
+        } catch (error) {
+            button.disabled = false;
+            notify(error.message);
+        }
+    });
+    document.querySelector('#removeStockItem')?.addEventListener('click', () => deleteStockItem(item.id));
+}
+
+async function deleteStockItem(id) {
+    const item = state.stock.find(row => row.id === id);
+    if (!item || !window.confirm('Hapus ' + item.name + ' dari katalog? Barang yang sudah punya riwayat transaksi tidak dapat dihapus.')) return;
+    try {
+        const url = window.LarismaLaravel.stockCatalogItemUrl.replace('__ITEM_ID__', encodeURIComponent(id));
+        const result = await stockCatalogRequest(url, 'DELETE');
+        document.querySelector('.modal-bg')?.remove();
+        await loadStockFromLaravel();
+        render();
+        notify(result.message);
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+function purchaseDialog() {
+    const options = state.stock.map(item => '<option value="' + esc(item.id) + '">' + esc(item.code) + ' · ' + esc(item.name) + '</option>').join('');
+    modal('Catat pembelian kebutuhan', '<div class="form-grid"><div class="field wide"><label>Barang</label><select id="buyItem">' + options + '</select></div><div class="field"><label>Tanggal pembelian</label><input id="buyDate" type="date" value="' + todayISO() + '"></div><div class="field"><label id="buyQtyLabel">Jumlah dibeli</label><input id="buyQty" type="number" min="1" step="1" value="1"></div><div class="field"><label id="buyPriceLabel">Harga per unit saat beli</label><input id="buyPrice" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 22.000"></div><div class="field"><label>Total uang keluar</label><input id="buyTotal" readonly value="Rp0"></div></div><div class="notice">Masukkan jumlah barang dalam satuannya dan harga untuk setiap satuan. Total pembelian otomatis menjadi uang keluar, sedangkan jumlah barang menambah stok.</div><div class="form-actions"><button class="btn primary" id="saveBuy">Simpan pembelian</button></div>');
+    const itemInput = document.querySelector('#buyItem');
+    const quantityInput = document.querySelector('#buyQty');
+    const priceInput = document.querySelector('#buyPrice');
+    const totalInput = document.querySelector('#buyTotal');
+    const updateTotal = () => { totalInput.value = fmt(Number(quantityInput.value) * parseMoneyInput(priceInput.value)); };
+    const updateUnit = () => {
+        const item = state.stock.find(row => row.id === itemInput.value);
+        if (!item) return;
+        document.querySelector('#buyQtyLabel').textContent = 'Jumlah dibeli (' + item.unit + ')';
+        document.querySelector('#buyPriceLabel').textContent = 'Harga per ' + item.unit + ' saat beli';
+        quantityInput.min = stockQtyMin(item);
+        quantityInput.step = stockQtyStep(item);
+        if (quantityInput.value && !stockQtyValid(Number(quantityInput.value), item)) quantityInput.value = '1';
+        updateTotal();
+    };
+    itemInput.onchange = updateUnit;
+    quantityInput.oninput = updateTotal;
+    priceInput.oninput = () => {
+        const value = priceInput.value;
+        const cursor = priceInput.selectionStart ?? value.length;
+        const digitsBefore = value.slice(0, cursor).replace(/\D/g, '').length;
+        const digits = value.replace(/\D/g, '');
+        priceInput.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+        let next = 0;
+        let seen = 0;
+        while (next < priceInput.value.length && seen < digitsBefore) {
+            if (/\d/.test(priceInput.value[next])) seen++;
+            next++;
+        }
+        priceInput.setSelectionRange(next, next);
+        updateTotal();
+    };
+    updateUnit();
+    document.querySelector('#saveBuy').onclick = async () => {
+        const item = state.stock.find(row => row.id === itemInput.value);
+        const quantity = Number(quantityInput.value);
+        const unitPrice = parseMoneyInput(priceInput.value);
+        const date = document.querySelector('#buyDate').value;
+        if (!item || !date || !unitPrice) {
+            notify('Lengkapi tanggal, jumlah, dan harga per satuan.');
+            return;
+        }
+        if (!stockQtyValid(quantity, item)) {
+            notify(stockQtyAllowsFraction(item) ? 'Jumlah harus lebih dari 0 dan kelipatan 0,1 ' + item.unit + '.' : 'Jumlah ' + item.unit + ' harus bilangan bulat minimal 1.');
+            return;
+        }
+        const button = document.querySelector('#saveBuy');
+        button.disabled = true;
+        try {
+            const message = await saveStockToLaravel('/belakang/stok/barang-masuk', {
+                penerimaan: {
+                    tanggal: date,
+                    items: [{ id_barang: item.id, jumlah: quantity, harga_per_unit: unitPrice }],
+                },
+            });
+            render();
+            notify(message);
+        } catch (error) {
+            button.disabled = false;
+            notify(error.message);
+        }
+    };
+}
+
+function useStock(id) {
+    const item = state.stock.find(row => row.id === id);
+    if (!item) return;
+    modal('Catat pemakaian stok', '<p class="muted" style="font-size:11px">Stok akan dikurangi dari batch pembelian paling lama (FIFO).</p><div class="field"><label>Jumlah ' + esc(item.unit) + ' digunakan · tersedia ' + item.qty + '</label><input id="useQty" type="number" min="' + stockQtyMin(item) + '" step="' + stockQtyStep(item) + '" max="' + item.qty + '" value="1"></div><div class="field" style="margin-top:10px"><label>Tanggal pemakaian</label><input id="useDate" type="date" value="' + todayISO() + '"></div><div class="form-actions"><button class="btn primary" id="saveUse">Simpan pemakaian</button></div>');
+    const quantityInput = document.querySelector('#useQty');
+    if (Number(quantityInput.value) > item.qty && item.qty > 0) quantityInput.value = String(item.qty);
+    document.querySelector('#saveUse').onclick = async () => {
+        const quantity = Number(quantityInput.value);
+        const date = document.querySelector('#useDate').value;
+        if (!date || !stockQtyValid(quantity, item)) {
+            notify(stockQtyAllowsFraction(item) ? 'Jumlah harus lebih dari 0 dan kelipatan 0,1 ' + item.unit + '.' : 'Jumlah ' + item.unit + ' harus bilangan bulat minimal 1.');
+            return;
+        }
+        if (quantity > item.qty) {
+            notify('Jumlah melebihi stok tersedia.');
+            return;
+        }
+        const button = document.querySelector('#saveUse');
+        button.disabled = true;
+        try {
+            const message = await saveStockToLaravel('/belakang/stok/barang-keluar', {
+                pengeluaran: {
+                    tanggal: date,
+                    items: [{ id_barang: item.id, jumlah_pengambilan: quantity }],
+                },
+            });
+            render();
+            notify(message);
+        } catch (error) {
+            button.disabled = false;
+            notify(error.message);
+        }
+    };
+}
+window.LarismaRoles = window.LarismaRoles || {}; window.LarismaRoles.back = { backupLabel: 'Pegawai bagian belakang', backupFile: 'pegawai-bagian-belakang', backupNote: 'Backup ini mencakup antrean proses dan data stok bagian belakang. Impor hanya memperbarui bagian belakang.', exportBackup: () => ({ back: { orders: structuredClone(state.backOrders), stock: structuredClone(state.stock), expenses: structuredClone(state.expenses), movements: structuredClone(state.movements), stockCatalogVersion: state.stockCatalogVersion } }), applyBackup: ({ back }) => { state.backOrders = structuredClone(back.orders); state.stock = structuredClone(back.stock); state.expenses = structuredClone(back.expenses); state.movements = structuredClone(back.movements); state.stockCatalogVersion = Number(back.stockCatalogVersion); const progress = new Map(state.backOrders.map(order => [order.id, order])); state.frontOrders = state.frontOrders.map(order => { const operational = progress.get(order.id); return operational ? { ...order, status: operational.status || order.status, pickedUpISO: operational.pickedUpISO || order.pickedUpISO } : order; }); }, label: "Pegawai bagian belakang", nav: [["home", "⌂", "Beranda"], ["operations", "◉", "Operasional"], ["stock", "▧", "Stok & Belanja"]], views: ["home", "operations", "stock"], home: backHome, operations: backOperations, stock: backStock, bind: backBind, afterRender: backAfterRender };
 
 

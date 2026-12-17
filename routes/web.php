@@ -47,22 +47,17 @@ Route::middleware('auth')->group(function (): void {
         ->name('work-area.store');
 });
 
-Route::view('/', 'larisma')
-    ->middleware([
-        'auth',
-        EnsureRole::class . ':pegawai',
-        EnsureWorkArea::class . ':front',
-    ])
-    ->name('home');
+Route::redirect('/', '/depan');
 
 Route::prefix('depan')
     ->name('depan.')
     ->middleware([
         'auth',
-        EnsureRole::class . ':pegawai',
-        EnsureWorkArea::class . ':front',
+        EnsureRole::class.':pegawai',
+        EnsureWorkArea::class.':front',
     ])
     ->group(function (): void {
+        Route::view('/', 'larisma')->name('home');
         Route::view('/pesanan', 'larisma')->name('orders');
         Route::view('/kasir', 'larisma')->name('cashier');
 
@@ -79,10 +74,10 @@ Route::prefix('depan')
             ->name('pesanan.status');
     });
 
-Route::get('/owner', [\App\Http\Controllers\OwnerDashboardController::class, 'index'])
+Route::get('/owner', [OwnerDashboardController::class, 'index'])
     ->middleware([
         'auth',
-        \App\Http\Middleware\EnsureRole::class . ':owner',
+        EnsureRole::class.':owner',
     ])
     ->name('owner.dashboard');
 
@@ -90,8 +85,8 @@ Route::prefix('belakang')
     ->name('belakang.')
     ->middleware([
         'auth',
-        \App\Http\Middleware\EnsureRole::class . ':pegawai',
-        \App\Http\Middleware\EnsureWorkArea::class . ':back',
+        EnsureRole::class.':pegawai',
+        EnsureWorkArea::class.':back',
     ])
     ->group(function (): void {
         Route::view('/', 'larisma')->name('home');
@@ -103,16 +98,28 @@ Route::prefix('belakang')
         Route::patch('/pesanan/{id}/status', [OperasionalController::class, 'updateStatus'])
             ->name('pesanan.status');
 
-        Route::get('/stok/data', [\App\Http\Controllers\StokController::class, 'stockData'])
+        Route::get('/stok/data', [StokController::class, 'stockData'])
             ->name('stok.data');
 
-        Route::get('/stok', [\App\Http\Controllers\StokController::class, 'index'])
+        Route::get('/stok/riwayat', [StokController::class, 'stockHistory'])
+            ->name('stok.riwayat');
+
+        Route::post('/stok/katalog', [StokController::class, 'storeItem'])
+            ->name('stok.katalog.store');
+
+        Route::patch('/stok/katalog/{barang}', [StokController::class, 'updateItem'])
+            ->name('stok.katalog.update');
+
+        Route::delete('/stok/katalog/{barang}', [StokController::class, 'destroyItem'])
+            ->name('stok.katalog.destroy');
+
+        Route::get('/stok', [StokController::class, 'index'])
             ->name('stok.index');
 
-        Route::post('/stok/barang-masuk', [\App\Http\Controllers\StokController::class, 'storeIncoming'])
+        Route::post('/stok/barang-masuk', [StokController::class, 'storeIncoming'])
             ->name('stok.masuk');
 
-        Route::post('/stok/barang-keluar', [\App\Http\Controllers\StokController::class, 'storeOutgoing'])
+        Route::post('/stok/barang-keluar', [StokController::class, 'storeOutgoing'])
             ->name('stok.keluar');
     });
 
@@ -120,7 +127,7 @@ Route::prefix('owner')
     ->name('owner.')
     ->middleware([
         'auth',
-        EnsureRole::class . ':owner',
+        EnsureRole::class.':owner',
     ])
     ->group(function (): void {
         Route::get('/transaksi/export', [OwnerDashboardController::class, 'exportTransactions'])->name('transactions.export');
