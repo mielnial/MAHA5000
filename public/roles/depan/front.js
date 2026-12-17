@@ -63,8 +63,9 @@ async function frontAfterRender() {
 
 function frontHome() {
   let count = status => state.frontOrders.filter(o => o.status === status).length;
-  return header('Hari ini, lebih tertata', 'Terima pesanan, catat pembayaran, dan siapkan nota pelanggan.', '<span class="pill"><i class="dot"></i> Staf depan</span>') +
-    '<section class="banner"><div class="banner-copy"><div class="eyebrow">Larisma · Sarijadi</div><h2>Kerja rapi,<br>cucian bahagia.</h2><p>Pesanan dan catatan hari ini ada di satu tempat.</p><button class="btn white-btn" data-view="cashier">＋ Catat pesanan</button></div><div class="banner-art"><div class="washer" data-washer-toggle role="button" tabindex="0" aria-pressed="false" aria-label="Ketuk untuk memutar cucian"><div class="washer-controls"><span class="washer-screen">40°</span><i class="washer-dial"></i></div><div class="washer-door"><div class="washer-glass"><div class="washer-load"><i class="garment garment-blue"></i><i class="garment garment-cream"></i><i class="garment garment-gold"></i></div><i class="wash-bubble bubble-one"></i><i class="wash-bubble bubble-two"></i><i class="wash-bubble bubble-three"></i></div></div><div class="washer-base"></div></div><span class="art-tag">LARISMA / SARIJADI</span></div></section><div class="grid stats">' +
+  const staffName = esc(state.user?.name || 'Pegawai');
+  return header('Selamat datang, ' + staffName, 'Terima pesanan, catat pembayaran, dan siapkan nota pelanggan.', '<button class="btn primary" data-view="cashier">＋ Catat pesanan</button><span class="pill"><i class="dot"></i> Staf depan</span>') +
+    '<div class="grid stats">' +
     stat('Pesanan hari ini', state.frontOrders.length, '▤', 'Catatan pesanan masuk') +
     stat('Sedang diproses', count('Diproses'), '◌', 'Pakaian sedang dikerjakan', 'gold') +
     stat('Siap diambil', count('Siap Diambil'), '✓', 'Menunggu pelanggan') +

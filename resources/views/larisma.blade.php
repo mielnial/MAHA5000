@@ -77,8 +77,8 @@
 <body>
   <main id="app"></main>
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="{{ asset('roles/depan/front.js') }}?v=23"></script>
-  <script src="{{ asset('roles/belakang/back.js') }}?v=17"></script>
+  <script src="{{ asset('roles/depan/front.js') }}?v=24"></script>
+  <script src="{{ asset('roles/belakang/back.js') }}?v=18"></script>
   <script src="{{ asset('roles/owner/owner.js') }}?v=6"></script>
   <script src="{{ asset('app.js') }}?v=larisma-auth-app-2"></script>
 </body>
