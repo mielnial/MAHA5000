@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#092f72">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Larisma Laundry — Ruang Kerja</title>
-  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-auth-layout-1">
-  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=34">
-  <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=11">
-  <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=6">
+  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v2">
+  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=36">
+  <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=12">
+  <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=8">
   @php
     $larismaUser = auth()->user();
     $larismaRole = $larismaUser?->peran === 'owner'

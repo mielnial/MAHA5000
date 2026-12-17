@@ -255,7 +255,7 @@
 .owner-washer-banner {
     display: grid;
     grid-template-columns: 1.1fr .9fr;
-    min-height: 216px;
+    min-height: 310px;
     margin-bottom: 24px;
     overflow: hidden;
     border: 1px solid #082c63;
@@ -266,8 +266,11 @@
 }
 
 .owner-washer-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     z-index: 1;
-    padding: 27px 30px;
+    padding: 32px 34px;
 }
 
 .owner-washer-copy .eyebrow {
@@ -292,6 +295,8 @@
     display: grid;
     place-items: center;
     overflow: hidden;
+    min-height: 310px;
+    padding: 24px 22px 36px;
     background: linear-gradient(135deg, #1767bf 0 48%, #0e4e9e 48% 100%);
 }
 
@@ -470,7 +475,7 @@
 
 @media (max-width: 680px) {
     .owner-washer-banner {
-        min-height: 200px;
+        min-height: 270px;
         grid-template-columns: 1fr .8fr;
     }
 
@@ -484,6 +489,11 @@
 
     .owner-washer {
         width: clamp(100px, 45%, 140px);
+    }
+
+    .owner-washer-stage {
+        min-height: 270px;
+        padding: 18px 8px 34px;
     }
 
     .owner-washer-tag {

@@ -20,7 +20,7 @@
     <meta name="theme-color" content="#0b397f">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Ruang Owner') — Larisma Laundry</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v2">
     <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-1">
     <style>
         .modal-bg[hidden] { display: none; }

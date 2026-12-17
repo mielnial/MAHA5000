@@ -893,9 +893,17 @@
   gap: 6px 10px;
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px dashed #c7daf1;
+  border-top: 1px dashed rgba(255, 255, 255, 0.3);
   font-size: 12px;
-  color: #092f72;
+  color: #ffffff;
+}
+
+.order-total .order-eta-row .muted {
+  color: #dbeafe;
+}
+
+.order-total .order-eta-row strong {
+  color: #ffffff;
 }
 
 .order-eta-list {
