@@ -596,11 +596,18 @@
 
   .banner-copy { padding: 22px 19px; pointer-events: none; }
   .banner-copy .btn { pointer-events: auto; }
-  .banner-art { position: absolute; inset: 0 0 0 48%; opacity: .84; touch-action: manipulation; }
-  .washer { --washer-shift: -12px; width: clamp(112px, 43%, 154px); }
+  .banner-art { position: absolute; inset: 0 0 0 46%; opacity: .94; touch-action: manipulation; }
+  .washer { --washer-shift: -4px; width: clamp(138px, 82%, 176px); }
   .art-tag { right: 12px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 7px; font-size: 6px; letter-spacing: .08em; white-space: nowrap; }
   .banner-art::before { width: 142px; border-width: 9px; }
   .banner-art::after { right: 9px; bottom: 12px; font-size: 7px; }
+}
+
+@media (max-width: 680px), (hover: none) {
+  .banner-art .washer-load { animation: laundry-tumble 1.15s cubic-bezier(.45,.05,.55,.95) infinite; }
+  .banner-art .wash-bubble { animation: wash-bubble-rise 1.8s ease-in infinite; }
+  .banner-art .bubble-two { animation-delay: .35s; }
+  .banner-art .bubble-three { animation-delay: .7s; }
 }
 
 /* Filter tanggal, aksi baris, dan modal detail pesanan pegawai depan */

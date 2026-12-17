@@ -7,10 +7,10 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Larisma Laundry — Ruang Kerja</title>
   <link rel="icon" type="image/jpeg" href="{{ asset('assets/logo-larisma.jpg') }}">
-  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v5">
-  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=40">
+  <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v9">
+  <link rel="stylesheet" href="{{ asset('roles/depan/front.css') }}?v=41">
   <link rel="stylesheet" href="{{ asset('roles/belakang/back.css') }}?v=12">
-  <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=8">
+  <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=9">
   @php
     $larismaUser = auth()->user();
     $larismaRole = $larismaUser?->peran === 'owner'

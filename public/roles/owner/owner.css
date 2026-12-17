@@ -476,24 +476,24 @@
 @media (max-width: 680px) {
     .owner-washer-banner {
         min-height: 270px;
-        grid-template-columns: 1fr .8fr;
+        grid-template-columns: 1.05fr .95fr;
     }
 
     .owner-washer-copy {
-        padding: 22px 18px;
+        padding: 20px 14px 20px 18px;
     }
 
     .owner-washer-copy h2 {
-        font-size: 27px;
+        font-size: 26px;
     }
 
     .owner-washer {
-        width: clamp(100px, 45%, 140px);
+        width: clamp(138px, 84%, 172px);
     }
 
     .owner-washer-stage {
         min-height: 270px;
-        padding: 18px 8px 34px;
+        padding: 16px 10px 36px;
     }
 
     .owner-washer-tag {
@@ -502,6 +502,19 @@
         padding: 6px;
         font-size: 6px;
     }
+}
+
+@media (max-width: 680px), (hover: none) {
+    .owner-washer-stage .owner-washer-load {
+        animation: owner-laundry-tumble 1.15s ease-in-out infinite;
+    }
+
+    .owner-washer-stage .owner-wash-bubble {
+        animation: owner-bubble-rise 1.8s ease-in infinite;
+    }
+
+    .owner-washer-stage .owner-bubble-two { animation-delay: .35s; }
+    .owner-washer-stage .owner-bubble-three { animation-delay: .7s; }
 }
 
 @media (prefers-reduced-motion: reduce) {

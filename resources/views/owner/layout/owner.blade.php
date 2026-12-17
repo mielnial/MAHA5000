@@ -21,8 +21,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Ruang Owner') — Larisma Laundry</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('assets/logo-larisma.jpg') }}">
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v5">
-    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-2">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v9">
+    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-3">
     <style>
         .modal-bg[hidden] { display: none; }
         .sidebar a.nav { text-decoration: none; }
@@ -32,29 +32,41 @@
             min-height: 44px;
             border: 0;
             background: none;
-            color: #5c6e84;
+            color: rgba(224, 242, 254, 0.72);
+            font-weight: 500;
             display: grid;
             justify-items: center;
             align-content: center;
             gap: 4px;
             font-size: 8px;
             line-height: 1.15;
-            padding: 3px 1px;
+            padding: 4px 2px;
+            border-radius: 12px;
             text-decoration: none;
             position: relative;
+            transition: color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+        }
+        .mobile-nav a:active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.16);
+            transform: scale(0.96);
         }
         .mobile-nav a.active {
-            color: #0b397f;
+            color: #ffffff;
             font-weight: 800;
+            background: rgba(255, 255, 255, 0.18);
         }
         .mobile-nav a.active::before {
             content: '';
             position: absolute;
-            width: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 26px;
             height: 3px;
             top: 0;
-            border-radius: 0 0 3px 3px;
-            background: #1767bf;
+            border-radius: 0 0 4px 4px;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.75);
         }
         .mobile-nav a svg {
             display: block;
