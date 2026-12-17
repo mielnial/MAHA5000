@@ -96,35 +96,82 @@ function frontFormatDurationLabel(hours) {
   return Math.ceil(hours / 24) + ' hari';
 }
 
-function frontEstimatedDoneFromRows(rows, svcFn) {
-  const maxHours = rows.reduce((max, r) => {
-    const hours = frontServiceDurationHours(svcFn(r.service));
-    return Math.max(max, hours);
-  }, 0) || 48;
-  const target = new Date(Date.now() + maxHours * 3600 * 1000);
-  const dateText = new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(target);
+function frontFormatDateTime(date, withYear = true) {
+  const dateText = new Intl.DateTimeFormat('id-ID', withYear
+    ? { day: '2-digit', month: 'short', year: 'numeric' }
+    : { day: '2-digit', month: 'short' }).format(date);
   const timeText = new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).format(target).replace(':', '.');
-  return dateText + ' · ' + timeText + ' (' + frontFormatDurationLabel(maxHours) + ')';
+  }).format(date).replace(':', '.');
+  return dateText + ' · ' + timeText;
+}
+
+function frontEstimatedDoneFromRows(rows, svcFn) {
+  const now = Date.now();
+  const entries = rows.map(r => {
+    const service = svcFn(r.service);
+    const hours = frontServiceDurationHours(service);
+    const target = new Date(now + hours * 3600 * 1000);
+    return {
+      name: service.name,
+      hours,
+      label: frontFormatDurationLabel(hours),
+      full: frontFormatDateTime(target, true),
+      short: frontFormatDateTime(target, false),
+    };
+  });
+  const distinct = new Set(entries.map(e => e.hours));
+  if (distinct.size <= 1) {
+    const first = entries[0];
+    return first ? esc(first.full + ' (' + first.label + ')') : '-';
+  }
+  return '<div class="order-eta-list">' + entries.map(e =>
+    '<div class="order-eta-item"><span>' + esc(e.name) + '</span><strong>' + esc(e.short) + ' (' + esc(e.label) + ')</strong></div>'
+  ).join('') + '</div>';
+}
+
+function frontHasMixedEstimates(o) {
+  if (typeof o.hasMixedEstimates === 'boolean') return o.hasMixedEstimates;
+  const items = orderItems(o);
+  const distinct = new Set(items.map(i => Number(i.estimatedHours || 0)).filter(Boolean));
+  return distinct.size > 1;
+}
+
+function frontItemsWithEta(o) {
+  const items = orderItems(o);
+  const mixed = frontHasMixedEstimates(o);
+  if (mixed) {
+    return '<div class="front-service-list">' + items.map(i =>
+      '<div class="front-service-item"><span>' + esc(i.service) + ' · ' + esc(qtyText(i)) + '</span>' +
+      (i.estimatedDoneShort || i.estimatedDone
+        ? '<small class="front-item-eta">Selesai ' + esc(i.estimatedDoneShort || i.estimatedDone) + '</small>'
+        : '') +
+      '</div>'
+    ).join('') + '</div>';
+  }
+  return '<div class="front-service-list">' + itemsSummary(o) + '</div>' +
+    (o.estimatedDone ? '<div class="front-eta tiny muted">Rencana selesai: ' + esc(o.estimatedDone) + '</div>' : '');
 }
 
 function frontReceipt(o) {
-  let html = receipt(o);
-  if (o.estimatedDone) {
-    const etaLine = '<div class="receipt-line"><span>Rencana selesai</span><span>' + esc(o.estimatedDone) + '</span></div>';
-    html = html.replace(
-      '<div class="receipt-line"><strong>',
-      etaLine + '<div class="receipt-line"><strong>'
-    );
+  const items = orderItems(o);
+  const mixed = frontHasMixedEstimates(o);
+  if (!mixed) {
+    let html = receipt(o);
+    if (o.estimatedDone) {
+      const etaLine = '<div class="receipt-line"><span>Rencana selesai</span><span>' + esc(o.estimatedDone) + '</span></div>';
+      html = html.replace(
+        '<div class="receipt-line"><strong>',
+        etaLine + '<div class="receipt-line"><strong>'
+      );
+    }
+    return html;
   }
-  return html;
+  return '<div class="receipt"><div class="receipt-head"><img class="receipt-logo" src="' + esc((window.LarismaLaravel?.assetBase || '') + 'assets/logo-larisma.jpg') + '" alt="Larisma Laundry"><p>Sarijadi · Terima kasih sudah mempercayakan cucianmu</p></div><div class="receipt-line"><span>No. nota</span><span>' + esc(o.id) + '</span></div><div class="receipt-line"><span>Tanggal</span><span>' + esc(o.date) + '</span></div><div class="receipt-line"><strong>' + esc(o.name) + '</strong><span></span></div>' +
+    items.map(i => '<div class="receipt-line"><span>' + esc(i.service) + '<br><span class="tiny muted">' + esc(qtyText(i)) + ' × ' + fmt(i.rate) + '</span>' + (i.estimatedDoneShort || i.estimatedDone ? '<br><span class="tiny receipt-item-eta">Rencana selesai: ' + esc(i.estimatedDoneShort || i.estimatedDone) + '</span>' : '') + '</span><span>' + fmt(i.subtotal) + '</span></div>').join('') +
+    '<div class="receipt-line"><span>Pembayaran</span><span>' + esc(o.method) + '</span></div><div class="receipt-line receipt-total"><span>Total</span><span>' + fmt(o.total) + '</span></div><div class="receipt-note">Akan kami rawat sepenuh hati ✿</div><button class="btn outline no-print" style="width:100%;margin-top:12px" onclick="window.print()">▧ Cetak nota</button></div>';
 }
 
 function frontOrderStatusControl(o) {
@@ -137,7 +184,7 @@ function frontOrderStatusControl(o) {
 
 function frontEmployeeOrderRows(arr) {
   return arr.length
-    ? arr.map(o => '<tr><td data-label="Pelanggan / ID nota"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td data-label="Layanan"><div class="front-service-list">' + itemsSummary(o) + '</div>' + (o.estimatedDone ? '<div class="front-eta tiny muted">Rencana selesai: ' + esc(o.estimatedDone) + '</div>' : '') + '</td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status cucian">' + frontOrderStatusControl(o) + '</td><td data-label="Pembayaran">' + frontPaymentSelect(o) + '</td><td data-label="Detail"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button></td><td data-label="Nota"><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
+    ? arr.map(o => '<tr><td data-label="Pelanggan / ID nota"><div class="customer"><span class="customer-badge">' + initials(o.name) + '</span><span>' + esc(o.name) + '<br><span class="tiny muted">' + esc(o.id) + (o.phone ? ' · ' + esc(o.phone) : '') + '</span></span></div></td><td data-label="Layanan">' + frontItemsWithEta(o) + '</td><td data-label="Total">' + fmt(o.total) + '</td><td data-label="Status cucian">' + frontOrderStatusControl(o) + '</td><td data-label="Pembayaran">' + frontPaymentSelect(o) + '</td><td data-label="Detail"><button class="text-btn" type="button" data-detail="' + esc(o.id) + '">Detail</button></td><td data-label="Nota"><button class="text-btn" type="button" data-receipt="' + esc(o.id) + '">Nota</button></td></tr>').join('')
     : '<tr><td colspan="7"><div class="empty">Tidak ada pesanan yang cocok dengan filter.</div></td></tr>';
 }
 
@@ -194,9 +241,9 @@ function openFrontOrderDetail(o) {
         <h4>Rincian layanan</h4>
         <div class="table-wrap">
           <table class="table order-detail-table">
-            <thead><tr><th>Layanan</th><th>Jumlah</th><th>Tarif</th><th>Subtotal</th></tr></thead>
+            <thead><tr><th>Layanan</th><th>Jumlah</th><th>Tarif</th><th>Rencana selesai</th><th>Subtotal</th></tr></thead>
             <tbody>
-              ${items.map(i => '<tr><td>' + esc(i.service) + '</td><td>' + esc(qtyText(i)) + '</td><td>' + fmt(i.rate) + '/' + esc(i.unit) + '</td><td><strong>' + fmt(i.subtotal) + '</strong></td></tr>').join('')}
+              ${items.map(i => '<tr><td>' + esc(i.service) + '</td><td>' + esc(qtyText(i)) + '</td><td>' + fmt(i.rate) + '/' + esc(i.unit) + '</td><td>' + esc(i.estimatedDoneShort || i.estimatedDone || o.estimatedDone || '-') + '</td><td><strong>' + fmt(i.subtotal) + '</strong></td></tr>').join('')}
             </tbody>
           </table>
         </div>
@@ -470,7 +517,7 @@ function frontBind() {
       });
       document.querySelector('#calc').textContent = fmt(rows.reduce((n, r) => n + sub(r), 0));
       const etaEl = document.querySelector('#estimatedDone');
-      if (etaEl) etaEl.textContent = frontEstimatedDoneFromRows(rows, svc);
+      if (etaEl) etaEl.innerHTML = frontEstimatedDoneFromRows(rows, svc);
     };
 
     const draw = () => {

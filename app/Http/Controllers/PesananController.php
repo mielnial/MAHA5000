@@ -536,8 +536,29 @@ class PesananController extends Controller
             ? $order->tanggal_masuk
             : ($order->tanggal_masuk ? Carbon::parse($order->tanggal_masuk) : Carbon::now());
 
+        $items = array_map(function (array $item) use ($enteredAt): array {
+            $itemHours = $this->resolveCategoryHours(
+                (string) ($item['service'] ?? ''),
+                (string) ($item['unit'] ?? ''),
+            );
+            $itemEstimatedAt = $enteredAt->copy()->addHours($itemHours);
+
+            return [
+                ...$item,
+                'estimatedHours' => $itemHours,
+                'estimatedLabel' => $this->formatDurationLabel($itemHours),
+                'estimatedDoneISO' => $itemEstimatedAt->toDateString(),
+                'estimatedDone' => $itemEstimatedAt->locale('id')->translatedFormat('d M Y · H.i'),
+                'estimatedDoneShort' => $itemEstimatedAt->locale('id')->translatedFormat('d M · H.i'),
+            ];
+        }, $items);
+
         $estimatedHours = $this->resolveEstimatedHours($items);
         $estimatedAt = $enteredAt->copy()->addHours($estimatedHours);
+        $distinctHours = array_values(array_unique(array_map(
+            fn (array $item): int => (int) ($item['estimatedHours'] ?? 48),
+            $items,
+        )));
 
         return [
             'id' => (string) $order->id_pesanan,
@@ -562,6 +583,7 @@ class PesananController extends Controller
             'estimatedLabel' => $this->formatDurationLabel($estimatedHours),
             'estimatedDoneISO' => $estimatedAt->toDateString(),
             'estimatedDone' => $estimatedAt->locale('id')->translatedFormat('d M Y · H.i'),
+            'hasMixedEstimates' => count($distinctHours) > 1,
             'pickedUpISO' => isset($meta['pickedUpISO']) ? (string) $meta['pickedUpISO'] : null,
         ];
     }

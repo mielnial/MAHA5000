@@ -707,32 +707,44 @@
     border-radius: 14px;
     box-shadow: 0 4px 12px rgb(16 35 29 / 4%);
   }
-  .front-orders-panel .table tbody td { font-size: 12px; }
+  .front-orders-panel .table tbody td { font-size: 12px; min-width: 0; }
   .front-orders-panel .table tbody td:nth-child(1),
-  .front-orders-panel .table tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .front-orders-panel .table tbody td:nth-child(2),
+  .front-orders-panel .table tbody td:nth-child(3) { grid-column: 1 / -1; }
   .front-orders-panel .table tbody td:nth-child(1) { padding-bottom: 8px; border-bottom: 1px solid #f0ede7; }
   .front-orders-panel .table tbody td:nth-child(3) { font-weight: 700; }
   .front-orders-panel .table tbody td:nth-child(4) {
-    grid-column: 1 / -1;
-    padding: 10px 11px;
+    grid-column: 1;
+    align-self: stretch;
+    padding: 10px;
     border: 1px solid #e1ebf7;
     border-radius: 12px;
     background: #f6f9fd;
   }
-  .front-orders-panel .table tbody td:nth-child(4)::before { margin-bottom: 7px; color: #526b89; font-size: 10px; }
-  .front-orders-panel .table td .status { min-height: 32px; padding: 7px 12px; font-size: 12px; }
+  .front-orders-panel .table tbody td:nth-child(5) {
+    grid-column: 2;
+    align-self: stretch;
+    padding: 10px;
+    border: 1px solid #ece7dd;
+    border-radius: 12px;
+    background: #fffefa;
+  }
+  .front-orders-panel .table tbody td:nth-child(4)::before,
+  .front-orders-panel .table tbody td:nth-child(5)::before { margin-bottom: 7px; color: #526b89; font-size: 9px; }
+  .front-orders-panel .table td .status { min-height: 30px; padding: 6px 10px; font-size: 11px; }
   .front-orders-panel .table td .pickup-date { font-size: 11px; }
   .front-orders-panel .table tbody td::before { font-size: 9px; }
   .front-orders-panel .front-pickup-action {
     width: 100%;
-    min-height: 40px;
+    min-height: 38px;
     margin-top: 8px;
-    padding: 9px 12px;
-    border-radius: 10px;
+    padding: 8px;
+    border-radius: 9px;
     justify-content: center;
     text-align: center;
     white-space: normal;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.25;
   }
   .front-orders-panel .payment-select { width: 100%; min-width: 0; min-height: 42px; font-size: 11px; }
   .front-orders-panel .front-row-actions { display: flex; gap: 6px; }
@@ -855,16 +867,55 @@
   font-weight: 600;
 }
 
+.front-service-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 5px;
+}
+
+.front-service-item:last-child {
+  margin-bottom: 0;
+}
+
+.front-item-eta,
+.receipt-item-eta {
+  color: #12569e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .order-eta-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px dashed #c7daf1;
   font-size: 12px;
   color: #092f72;
+}
+
+.order-eta-list {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.order-eta-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.order-eta-item span {
+  font-weight: 500;
+  color: #365072;
 }
 
 .modal.order-detail-modal {

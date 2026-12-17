@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -130,20 +131,31 @@ class BackupController extends Controller
             }
         }
 
-        DB::transaction(function () use ($tables): void {
-            foreach (['kategori_pesanan', 'pemesan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok', 'pesanan', 'detail_pesanan'] as $table) {
-                if (! array_key_exists($table, $tables) || $tables[$table] === []) {
-                    continue;
-                }
+        try {
+            DB::transaction(function () use ($tables): void {
+                foreach (['kategori_pesanan', 'pemesan', 'barang_stok', 'penerimaan_stok', 'menambah_stok', 'pengeluaran_stok', 'mengurangi_stok', 'pesanan', 'detail_pesanan'] as $table) {
+                    if (! array_key_exists($table, $tables) || $tables[$table] === []) {
+                        continue;
+                    }
 
-                $definition = self::TABLES[$table];
-                DB::table($table)->upsert(
-                    $tables[$table],
-                    $definition['keys'],
-                    array_values(array_diff($definition['columns'], $definition['keys'])),
-                );
+                    $definition = self::TABLES[$table];
+                    DB::table($table)->upsert(
+                        $tables[$table],
+                        $definition['keys'],
+                        array_values(array_diff($definition['columns'], $definition['keys'])),
+                    );
+                }
+            });
+        } catch (QueryException $exception) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            if ($sqlState === '23000') {
+                throw ValidationException::withMessages([
+                    'backup' => 'Impor backup gagal karena ada referensi data (foreign key) yang belum tersedia di database, misalnya akun pegawai, kategori layanan, atau barang stok terkait.',
+                ]);
             }
-        });
+
+            throw $exception;
+        }
 
         return response()->json([
             'message' => 'Backup berhasil diimpor. Data dengan ID yang sama diperbarui; data lain tetap ada.',

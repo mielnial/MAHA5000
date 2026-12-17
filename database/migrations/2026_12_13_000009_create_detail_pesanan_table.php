@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('detail_pesanan')) {
+            return;
+        }
+
         Schema::create('detail_pesanan', function (Blueprint $table) {
             $table->bigIncrements('id_detail');
             $table->string('id_pesanan', 12);
@@ -16,16 +20,18 @@ return new class extends Migration
             $table->string('satuan', 20);
             $table->decimal('tarif_saat_pesan', 14, 2);
             $table->decimal('subtotal', 14, 2);
-            $table->charset = 'utf8mb4';
-$table->collation = 'utf8mb4_general_ci';
 
-            $table->foreign('id_pesanan')
+            $table->foreign('id_pesanan', 'FK_DETAIL_PESANAN_PESANAN')
                 ->references('id_pesanan')
-                ->on('pesanan');
+                ->on('pesanan')
+                ->restrictOnDelete()
+                ->restrictOnUpdate();
 
-            $table->foreign('id_kategori')
+            $table->foreign('id_kategori', 'FK_DETAIL_PESANAN_KATEGORI')
                 ->references('id_kategori')
-                ->on('kategori_pesanan');
+                ->on('kategori_pesanan')
+                ->restrictOnDelete()
+                ->restrictOnUpdate();
         });
     }
 
