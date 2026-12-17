@@ -44,6 +44,19 @@
     margin-bottom: 16px
 }
 
+.back-stats.has-low .stat:nth-child(3) {
+    border-left-color: var(--red);
+}
+
+.back-stats.stock-ok .stat:nth-child(3) {
+    border-left-color: #62a28f;
+}
+
+.back-actions .quick {
+    min-height: 112px;
+    padding: 15px 16px;
+}
+
 .back-actions + .panel {
     margin-top: 18px
 }
@@ -80,6 +93,84 @@
 .stock-item h4 {
     font: 700 12px Manrope;
     margin: 12px 0 3px
+}
+
+.stock-history-filters {
+    display: grid;
+    grid-template-columns: minmax(260px, 2fr) minmax(160px, .8fr) minmax(160px, 1fr) minmax(160px, 1fr) auto;
+    align-items: end;
+    gap: 9px;
+    margin: 4px 0 14px;
+}
+
+.stock-history-filters label {
+    display: grid;
+    align-content: end;
+    gap: 6px;
+    color: var(--muted, #7183a1);
+    font-size: 11px;
+}
+
+.stock-history-filters input,
+.stock-history-filters select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid #e1d9cc;
+    border-radius: 11px;
+    background: var(--white, #fffefa);
+    color: var(--ink, #172439);
+    font: 500 12px 'DM Sans', Arial, sans-serif;
+    outline: none;
+}
+
+.stock-history-filters select {
+    color: var(--green, #092f72);
+    font-weight: 700;
+}
+
+.stock-history-filters input:focus,
+.stock-history-filters select:focus {
+    border-color: var(--green2, #1265b4);
+    box-shadow: 0 0 0 3px #1265b419;
+}
+
+.stock-history-filters button {
+    min-height: 46px;
+    white-space: nowrap;
+}
+
+.history-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--muted, #7183a1);
+    font-size: 11px;
+}
+
+.history-pager .btn:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+@media (max-width: 900px) {
+    .stock-history-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .stock-history-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .history-pager {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
 .qty {

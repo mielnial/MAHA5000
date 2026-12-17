@@ -1056,6 +1056,26 @@ button {
     gap: 12px
 }
 
+.login-remember {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: fit-content;
+    margin-top: 13px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer
+}
+
+.login-remember input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #123f83;
+    cursor: pointer
+}
+
 .login-form>.btn {
     width: 100%;
     margin-top: 15px
@@ -2019,4 +2039,116 @@ body {
   .profile-fields { grid-template-columns: minmax(0, 1fr); }
   .profile-change-section .form-grid { grid-template-columns: minmax(0, 1fr); }
   .profile-account-modal .form-actions .btn { width: 100%; }
+}
+
+/* Polished account modal: clear grouping, calmer scroll, and a persistent title. */
+.modal-bg:has(.profile-account-modal) {
+  padding: clamp(10px, 3vh, 24px);
+  background: rgb(16 35 29 / 72%);
+  backdrop-filter: blur(3px);
+}
+.profile-account-modal {
+  width: min(640px, 100%);
+  max-height: min(88dvh, 860px);
+  padding: 0 26px 24px;
+  border-color: #e7e1d5;
+  border-radius: 20px;
+  box-shadow: 0 28px 90px rgb(16 35 29 / 24%), 0 3px 12px rgb(16 35 29 / 8%);
+  overscroll-behavior: contain;
+  scrollbar-color: #c9d7e8 transparent;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+.profile-account-modal::-webkit-scrollbar { width: 9px; }
+.profile-account-modal::-webkit-scrollbar-thumb { border: 3px solid var(--white); border-radius: 999px; background: #c9d7e8; }
+.profile-account-modal .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -2px 16px;
+  padding: 22px 2px 14px;
+  background: linear-gradient(var(--white) 82%, rgb(255 254 250 / 94%));
+}
+.profile-account-modal .close {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ece7de;
+  transition: background .18s, transform .18s;
+}
+.profile-account-modal .close:hover { background: #eaf1fa; transform: rotate(90deg); }
+.profile-summary {
+  padding: 14px 16px;
+  border-radius: 15px;
+  box-shadow: 0 4px 14px rgb(18 63 131 / 4%);
+}
+.profile-switch-section {
+  margin: 0 0 16px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid #eee9df;
+}
+.profile-switch-section .btn { min-height: 40px; padding-inline: 16px; }
+.profile-switch-section .profile-backup-note { margin-top: 7px; }
+.profile-login-section,
+.profile-change-section,
+.profile-backup-section {
+  padding: 16px;
+  border: 1px solid #ebe6dc;
+  border-radius: 15px;
+  background: #fffefa;
+}
+.profile-change-section,
+.profile-backup-section { margin-top: 12px; }
+.profile-change-section { border-top: 1px solid #ebe6dc; }
+.profile-backup-section { border-top: 1px solid #ebe6dc; background: #fbfaf6; }
+.profile-account-modal .field input { border-radius: 11px; }
+.profile-account-modal .form-actions { margin-top: 14px; }
+.profile-account-modal .form-actions .btn { min-height: 42px; padding-inline: 20px; }
+.profile-backup-actions .btn { border-radius: 11px; }
+@media (max-width: 720px) {
+  .modal-bg:has(.profile-account-modal) { padding: 10px; }
+  .profile-account-modal { max-height: 92dvh; padding: 0 15px 16px; border-radius: 17px; }
+  .profile-account-modal .modal-head { padding-top: 17px; }
+  .profile-login-section,
+  .profile-change-section,
+  .profile-backup-section { padding: 13px; border-radius: 13px; }
+  .profile-summary { gap: 10px; }
+  .profile-role-badge { padding: 6px 7px; }
+}
+
+/* Dashboard latest orders table */
+.latest-orders-panel { padding: 20px 22px; }
+.latest-orders-panel .latest-orders-table { width: 100%; min-width: 900px; table-layout: fixed; }
+.latest-orders-table col:nth-child(1) { width: 22%; }
+.latest-orders-table col:nth-child(2) { width: 31%; }
+.latest-orders-table col:nth-child(3) { width: 10%; }
+.latest-orders-table col:nth-child(4) { width: 17%; }
+.latest-orders-table col:nth-child(5) { width: 13%; }
+.latest-orders-table col:nth-child(6) { width: 7%; }
+.latest-orders-table thead th { text-align: center; padding: 12px 9px; }
+.latest-orders-table tbody td { padding: 14px 10px; vertical-align: top; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+.latest-orders-table tbody td:nth-child(n+3) { text-align: center; }
+.latest-orders-table tbody td:nth-child(3),
+.latest-orders-table tbody td:nth-child(4) { vertical-align: middle; }
+.latest-orders-table .customer { text-align: left; }
+.latest-order-services { line-height: 1.5; text-align: left; }
+.latest-orders-table .order-status-cell { align-items: center; gap: 6px; }
+.latest-orders-table .order-status-cell .status { min-width: 112px; justify-content: center; padding: 7px 11px; border: 1px solid transparent; font-size: 10px; }
+.latest-orders-table .order-status-cell .status.ready { border-color: #d5e5f8; background: #eaf3ff; color: #1557a3; }
+.latest-orders-table .order-status-cell .status.done { border-color: #d8e8dd; background: #edf5ef; color: #386b50; }
+.latest-orders-table .pickup-date { color: var(--muted); font-size: 10px; }
+.latest-orders-table tbody td:last-child .text-btn { min-height: 36px; padding: 7px 9px; border-radius: 8px; }
+.latest-orders-table tbody td:last-child .text-btn:hover { background: #edf4fc; }
+@media (max-width: 680px) {
+  .latest-orders-panel { padding: 15px 13px; }
+  .latest-orders-panel .latest-orders-table { min-width: 0; }
+  .latest-orders-table colgroup { display: none; }
+  .latest-orders-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .latest-orders-table tbody td:nth-child(1),
+  .latest-orders-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .latest-orders-table tbody td:nth-child(3) { grid-column: 1; }
+  .latest-orders-table tbody td:nth-child(4) { grid-column: 2; }
+  .latest-orders-table tbody td:nth-child(5) { grid-column: 1; }
+  .latest-orders-table tbody td:nth-child(6) { grid-column: 2; }
+  .latest-orders-table tbody td:last-child .text-btn { width: 100%; min-height: 40px; border: 1px solid #dce6f2; background: #f7faff; }
 }

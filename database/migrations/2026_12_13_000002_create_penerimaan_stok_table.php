@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('penerimaan_stok')) {
+            return;
+        }
+
         Schema::create('penerimaan_stok', function (Blueprint $table) {
             $table->string('id_penerimaan', 32)->primary();
             $table->bigInteger('id_pegawai');
