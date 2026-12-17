@@ -341,13 +341,16 @@
 }
 
 /* Hand-drawn vector pictograms for laundry services. */
+.cashier-form .cashier-submit { background: linear-gradient(135deg, #f97316 0%, #fb923c 100%); box-shadow: 0 8px 20px rgba(249, 115, 22, 0.26); color: #ffffff; }
+.cashier-form .cashier-reset { background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; }
+.cashier-form .cashier-reset:hover { background: #fef2f2; color: var(--red); border-color: #fecaca; filter: none; }
 .service-choice-icon svg, .service-option-icon svg { display: block; width: 28px; height: 28px; }
 .service-option-icon svg { width: 31px; height: 31px; }
 
 .banner-copy { padding: 29px 32px; }
 
 .banner h2 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
   font-size: clamp(34px, 4vw, 48px);
   letter-spacing: -.04em;
 }
@@ -357,7 +360,13 @@
   place-items: center;
   overflow: hidden;
   position: relative;
-  background: linear-gradient(135deg, #1767bf 0 48%, #0e4e9e 48% 100%);
+  background: transparent;
+}
+
+.banner .white-btn {
+  background: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.34);
 }
 
 .banner-art::before,
@@ -570,19 +579,19 @@
 
 /* Ukuran banner beranda pegawai bagian depan. */
 .banner {
-  min-height: 216px;
-  grid-template-columns: 1.1fr .9fr;
-  border-radius: 8px;
-  border: 1px solid #082c63;
-  background: #0b397f;
-  box-shadow: 5px 5px 0 #e5bd70;
+  min-height: 168px;
+  grid-template-columns: 1.25fr .75fr;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(95deg, #1d4ed8 0%, #0ea5e9 55%, #06b6d4 100%);
+  box-shadow: 0 14px 34px rgba(29, 78, 216, 0.20);
 }
 
 @media (max-width:680px) {
 .banner {
     min-height: 220px;
-    border-radius: 7px;
-    box-shadow: 3px 4px 0 #e5bd70;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(22, 58, 112, 0.14);
   }
 
   .banner-copy { padding: 22px 19px; pointer-events: none; }
@@ -828,20 +837,20 @@
   align-items: center;
   gap: 5px;
   margin-top: 6px;
-  border: 1px solid #082c63;
+  border: 0;
   border-radius: 8px;
   padding: 6px 10px;
-  background: #0b397f;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
   color: #ffffff;
   font: 700 10px Manrope, sans-serif;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(9, 47, 114, .18);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
   transition: background .15s ease, transform .15s ease;
 }
 
 .front-pickup-action:hover:not(:disabled) {
-  background: #092f72;
+  background: #1e3a8a;
 }
 
 .front-pickup-action:disabled {

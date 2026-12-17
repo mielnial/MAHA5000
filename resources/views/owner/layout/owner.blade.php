@@ -20,8 +20,9 @@
     <meta name="theme-color" content="#0b397f">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Ruang Owner') — Larisma Laundry</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v2">
-    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-1">
+    <link rel="icon" type="image/jpeg" href="{{ asset('assets/logo-larisma.jpg') }}">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v5">
+    <link rel="stylesheet" href="{{ asset('roles/owner/owner.css') }}?v=owner-ajax-2">
     <style>
         .modal-bg[hidden] { display: none; }
         .sidebar a.nav { text-decoration: none; }

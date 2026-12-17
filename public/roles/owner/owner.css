@@ -87,7 +87,7 @@
     align-items: center;
     gap: 15px;
     padding: 22px 25px;
-    background: var(--green);
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 54%, #06b6d4 100%);
     color: white;
     overflow: hidden;
     position: relative
@@ -255,14 +255,14 @@
 .owner-washer-banner {
     display: grid;
     grid-template-columns: 1.1fr .9fr;
-    min-height: 310px;
+    min-height: 240px;
     margin-bottom: 24px;
     overflow: hidden;
-    border: 1px solid #082c63;
-    border-radius: 8px;
-    background: #0b397f;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    background: linear-gradient(95deg, #1d4ed8 0%, #0ea5e9 55%, #06b6d4 100%);
     color: #fff;
-    box-shadow: 5px 5px 0 #e5bd70;
+    box-shadow: 0 14px 34px rgba(29, 78, 216, 0.20);
 }
 
 .owner-washer-copy {
@@ -279,14 +279,14 @@
 
 .owner-washer-copy h2 {
     margin: 12px 0 9px;
-    font: 600 clamp(28px, 4vw, 40px)/1.04 Georgia, serif;
+    font: 800 clamp(28px, 4vw, 40px)/1.04 'Manrope', 'DM Sans', sans-serif;
     letter-spacing: -.04em;
 }
 
 .owner-washer-copy p {
     max-width: 340px;
     margin: 0;
-    color: #d6e8ff;
+    color: #e0f2fe;
     font-size: 11px;
 }
 
@@ -295,9 +295,9 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    min-height: 310px;
+    min-height: 240px;
     padding: 24px 22px 36px;
-    background: linear-gradient(135deg, #1767bf 0 48%, #0e4e9e 48% 100%);
+    background: transparent;
 }
 
 .owner-washer {

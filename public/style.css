@@ -78,13 +78,14 @@ button {
 }
 
 .primary {
-    background: var(--green);
-    color: white
+    background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+    color: white;
+    box-shadow: 0 8px 20px rgba(29, 78, 216, 0.24)
 }
 
 .soft {
-    background: var(--mint);
-    color: var(--green)
+    background: #e0f2fe;
+    color: #0369a1
 }
 
 .outline {
@@ -1809,12 +1810,13 @@ body {
 
 @media (max-width: 680px) {
   body { background-size: 6px 6px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
 
   .top-actions { gap: 5px; }
 
   .topbar {
-    background: #0b397f;
-    border-bottom: 3px solid #e5bd70;
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid var(--line);
   }
 
   .topbar .brand-logo {
@@ -2473,12 +2475,13 @@ body {
 
 @media (max-width: 680px) {
   body { background-size: 6px 6px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
 
   .top-actions { gap: 5px; }
 
   .topbar {
-    background: #0b397f;
-    border-bottom: 3px solid #e5bd70;
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid var(--line);
   }
 
   .topbar .brand-logo {

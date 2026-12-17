@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1e3a8a">
     <title>Masuk — Larisma Laundry</title>
-    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v2">
+    <link rel="icon" type="image/jpeg" href="{{ asset('assets/logo-larisma.jpg') }}">
+    <link rel="stylesheet" href="{{ asset('style.css') }}?v=larisma-theme-v4">
 </head>
 <body class="login-page">
     @php
