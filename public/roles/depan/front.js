@@ -6,7 +6,7 @@ let frontCategories = [];
 let frontCustomers = [];
 
 function frontCatalog() {
-  return frontCategories.length ? frontCategories : SERVICES;
+  return frontCategories;
 }
 
 async function loadFrontDataFromLaravel() {

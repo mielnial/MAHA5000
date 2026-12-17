@@ -67,7 +67,9 @@
     @endphp
 
     <header class="topbar">
-        <div aria-hidden="true"></div>
+        <div class="brand">
+            <img class="brand-logo" src="{{ asset('assets/logo-larisma.jpg') }}" alt="Larisma Laundry">
+        </div>
         <div class="top-actions">
             <button class="profile profile-trigger" type="button" id="openOwnerProfile" aria-label="Buka profil akun">
                 <span class="avatar">{{ $ownerInitials }}</span>

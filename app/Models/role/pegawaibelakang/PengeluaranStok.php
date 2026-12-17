@@ -32,6 +32,11 @@ class PengeluaranStok extends Model
         ];
     }
 
+    public function setRawAttributes(array $attributes, $sync = false)
+    {
+        return parent::setRawAttributes(array_change_key_case($attributes, CASE_LOWER), $sync);
+    }
+
     public function pegawai(): BelongsTo
     {
         return $this->belongsTo(Pegawai::class, 'id_pegawai', 'id_pegawai');
