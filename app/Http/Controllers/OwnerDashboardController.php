@@ -37,6 +37,13 @@ class OwnerDashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $pesananTerbaru->each(function (Pesanan $pesanan): void {
+            $pesanan->setAttribute(
+                'jumlah_dibayar_owner',
+                $this->jumlahDibayar($pesanan)
+            );
+        });
+
         $uangMasuk = $pesananPeriode->sum(
             fn (Pesanan $pesanan): float => $this->jumlahDibayar($pesanan)
         );
