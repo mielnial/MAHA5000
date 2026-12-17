@@ -131,11 +131,11 @@ class PesananControllerTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('order.status', 'Sudah Diambil');
 
-        // Dan boleh dibatalkan kembali ke Siap Diambil dari Sudah Diambil
+        // Status yang sudah diambil bersifat final dan tidak boleh dikembalikan ke Siap Diambil
         $this->patchJson("/depan/pesanan/{$orderId}/status", [
             'status_pesanan' => 'Siap Diambil',
-        ])->assertOk()
-            ->assertJsonPath('order.status', 'Siap Diambil');
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['status_pesanan']);
     }
 
     public function test_back_operations_returns_every_service_for_a_multi_item_order(): void
