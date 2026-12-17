@@ -204,6 +204,15 @@ function backBind() {
 const existingBackAfterRender = backAfterRenderLegacy;
 async function backAfterRender() {
     await existingBackAfterRender();
+    const statusOrder = { 'Baru Masuk': 0, 'Diproses': 1, 'Siap Diambil': 2 };
+    document.querySelectorAll('.change-status').forEach(select => {
+        const order = state.backOrders.find(item => String(item.id) === select.dataset.id);
+        if (!order) return;
+        const currentStatusOrder = statusOrder[order.status] ?? 0;
+        Array.from(select.options).forEach(option => {
+            option.disabled = (statusOrder[option.value] ?? currentStatusOrder) < currentStatusOrder;
+        });
+    });
     if (window.LarismaLaravel && state.user?.role === 'back' && state.view === 'stock' && !stockHistoryLoaded && !stockHistoryLoading) {
         stockHistoryLoading = true;
         try {

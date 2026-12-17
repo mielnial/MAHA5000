@@ -131,6 +131,32 @@ class PesananControllerTest extends TestCase
             ->assertJsonPath('orders.0.items.1.service', 'Bantal / Guling');
     }
 
+    public function test_back_status_update_is_visible_to_front_staff(): void
+    {
+        $this->seed(KategoriPesananSeeder::class);
+        $this->seedPegawaiAktif();
+
+        $created = $this->postJson('/depan/pesanan', [
+            'id_pegawai' => 1,
+            'pemesan' => ['nama' => 'Pelanggan Serah Terima'],
+            'items' => [['id_kategori' => 'KAT-001', 'qty' => 2]],
+            'metode_bayar' => 'Belum bayar',
+        ])->assertCreated();
+
+        $orderId = $created->json('order.id');
+
+        $this->withSession(['work_area' => 'back'])
+            ->patchJson("/belakang/pesanan/{$orderId}/status", ['status' => 'Siap Diambil'])
+            ->assertOk()
+            ->assertJsonPath('status', 'Siap Diambil');
+
+        $this->withSession(['work_area' => 'front'])
+            ->getJson('/depan/pesanan/data')
+            ->assertOk()
+            ->assertJsonPath('orders.0.id', $orderId)
+            ->assertJsonPath('orders.0.status', 'Siap Diambil');
+    }
+
     public function test_validates_minimum_kg_and_overpayment(): void
     {
         $this->seed(KategoriPesananSeeder::class);
