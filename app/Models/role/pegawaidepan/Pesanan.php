@@ -27,6 +27,7 @@ class Pesanan extends Model
         'metode_bayar',
         'status_pembayaran',
         'tanggal_masuk',
+        'tanggal_diambil',
         'status_pesanan',
         'catatan',
         'total',
@@ -36,6 +37,7 @@ class Pesanan extends Model
     {
         return [
             'tanggal_masuk' => 'datetime',
+            'tanggal_diambil' => 'date:Y-m-d',
             'total' => 'decimal:2',
         ];
     }

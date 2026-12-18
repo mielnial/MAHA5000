@@ -22,7 +22,7 @@ class BackupController extends Controller
             'keys' => ['id_pemesan'],
         ],
         'pesanan' => [
-            'columns' => ['id_pesanan', 'id_pemesan', 'id_pegawai', 'id_kategori', 'metode_bayar', 'status_pembayaran', 'tanggal_masuk', 'status_pesanan', 'catatan', 'total'],
+            'columns' => ['id_pesanan', 'id_pemesan', 'id_pegawai', 'id_kategori', 'metode_bayar', 'status_pembayaran', 'tanggal_masuk', 'tanggal_diambil', 'status_pesanan', 'catatan', 'total'],
             'keys' => ['id_pesanan'],
         ],
         'detail_pesanan' => [
@@ -119,6 +119,17 @@ class BackupController extends Controller
         foreach ($tables as $table => $rows) {
             if (! is_array($rows)) {
                 throw ValidationException::withMessages(['backup' => "Data tabel {$table} tidak valid."]);
+            }
+
+            // Backups created before the pickup-date column was added remain importable.
+            if ($table === 'pesanan') {
+                foreach ($rows as &$row) {
+                    if (is_array($row) && ! array_key_exists('tanggal_diambil', $row)) {
+                        $row['tanggal_diambil'] = null;
+                    }
+                }
+                unset($row);
+                $tables[$table] = $rows;
             }
 
             $columns = self::TABLES[$table]['columns'];

@@ -301,17 +301,18 @@ class PesananController extends Controller
                     'status_pesanan' => 'Pesanan belum lunas. Selesaikan pembayaran sebelum ditandai Sudah Diambil.',
                 ]);
             }
-            $meta['pickedUpISO'] = Carbon::now()->toDateString();
+            $order->tanggal_diambil = Carbon::now()->toDateString();
         } else {
             if ($currentStatus !== 'Sudah Diambil') {
                 throw ValidationException::withMessages([
                     'status_pesanan' => 'Pegawai depan hanya dapat mengembalikan status ke Siap Diambil dari Sudah Diambil.',
                 ]);
             }
-            unset($meta['pickedUpISO']);
+            $order->tanggal_diambil = null;
         }
 
         $order->status_pesanan = $targetStatus;
+        unset($meta['pickedUpISO']);
         $order->catatan = $this->encodeNote($userNote, $meta);
         $order->save();
 
@@ -584,7 +585,8 @@ class PesananController extends Controller
             'estimatedDoneISO' => $estimatedAt->toDateString(),
             'estimatedDone' => $estimatedAt->locale('id')->translatedFormat('d M Y · H.i'),
             'hasMixedEstimates' => count($distinctHours) > 1,
-            'pickedUpISO' => isset($meta['pickedUpISO']) ? (string) $meta['pickedUpISO'] : null,
+            'pickedUpISO' => $order->tanggal_diambil?->toDateString()
+                ?? (isset($meta['pickedUpISO']) ? (string) $meta['pickedUpISO'] : null),
         ];
     }
 
