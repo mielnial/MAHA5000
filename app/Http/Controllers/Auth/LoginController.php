@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pegawai;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -64,11 +64,16 @@ class LoginController extends Controller
             Cookie::queue(Cookie::forget('larisma_saved_username'));
         }
 
-        if (Auth::user()->peran === 'owner') {
+        $pegawai = Auth::user();
+
+        if ($pegawai->peran === 'owner') {
             return redirect()->route('owner.dashboard');
         }
 
-        return redirect()->route('work-area.choose');
+        $workArea = $pegawai->area_kerja === 'back' ? 'back' : 'front';
+        $request->session()->put('work_area', $workArea);
+
+        return redirect()->route($workArea === 'back' ? 'belakang.stok.index' : 'depan.home');
     }
 
     public function register(Request $request): RedirectResponse
@@ -76,6 +81,7 @@ class LoginController extends Controller
         $data = $request->validateWithBag('register', [
             'nama' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('pegawai', 'username')],
+            'area_kerja' => ['required', Rule::in(['front', 'back'])],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'kode_undangan' => [
                 'required',
@@ -100,6 +106,7 @@ class LoginController extends Controller
                 'username' => $data['username'],
                 'password_hash' => Hash::make($data['password']),
                 'peran' => 'pegawai',
+                'area_kerja' => $data['area_kerja'],
                 'status_aktif' => true,
             ]);
         });
@@ -107,25 +114,6 @@ class LoginController extends Controller
         return redirect()
             ->route('login')
             ->with('status', 'Akun pegawai berhasil dibuat. Silakan masuk.');
-    }
-
-    public function selectWorkArea(Request $request): RedirectResponse
-    {
-        if (Auth::user()->peran !== 'pegawai') {
-            abort(403);
-        }
-
-        $validated = $request->validate([
-            'work_area' => ['required', Rule::in(['front', 'back'])],
-        ]);
-
-        $request->session()->put('work_area', $validated['work_area']);
-
-        if ($validated['work_area'] === 'back') {
-            return redirect()->route('belakang.stok.index');
-        }
-
-        return redirect()->route('depan.home');
     }
 
     public function updateProfile(Request $request): JsonResponse

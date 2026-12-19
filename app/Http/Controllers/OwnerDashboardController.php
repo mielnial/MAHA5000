@@ -128,7 +128,7 @@ class OwnerDashboardController extends Controller
                         ->map(function ($detail): string {
                             $nama = $detail->kategoriPesanan?->nama_kategori ?? 'Layanan';
 
-                            return $nama . ' (' . $detail->jumlah . ' ' . $detail->satuan . ')';
+                            return $nama.' ('.$detail->jumlah.' '.$detail->satuan.')';
                         })
                         ->implode('; ')
                     : ($item->kategoriPesanan?->nama_kategori ?? '-');
@@ -146,7 +146,7 @@ class OwnerDashboardController extends Controller
             }
 
             fclose($file);
-        }, 'transaksi-owner-' . now()->format('Ymd-His') . '.csv', [
+        }, 'transaksi-owner-'.now()->format('Ymd-His').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -190,7 +190,7 @@ class OwnerDashboardController extends Controller
         ]);
     }
 
-        public function expenses(Request $request): View
+    public function expenses(Request $request): View
     {
         [$awal, $akhir] = $this->resolveDateRange($request);
         $rentangTanggal = [$awal->toDateString(), $akhir->toDateString()];
@@ -252,7 +252,7 @@ class OwnerDashboardController extends Controller
 
         $mutasiStok = $mutasiMasuk
             ->concat($mutasiKeluar)
-            ->sortByDesc(fn (array $item): string => $item['tanggal_sort'] . '-' . $item['id_transaksi'])
+            ->sortByDesc(fn (array $item): string => $item['tanggal_sort'].'-'.$item['id_transaksi'])
             ->values();
 
         $jumlahStokMenipis = $daftarStok->filter(
@@ -279,7 +279,7 @@ class OwnerDashboardController extends Controller
             ->where('peran', 'pegawai')
             ->orderByDesc('status_aktif')
             ->orderBy('nama')
-            ->get(['id_pegawai', 'nama', 'username', 'peran', 'status_aktif']);
+            ->get(['id_pegawai', 'nama', 'username', 'peran', 'area_kerja', 'status_aktif']);
 
         return view('owner.pegawai', [
             'pegawaiList' => $pegawaiList,
@@ -288,7 +288,7 @@ class OwnerDashboardController extends Controller
             'pegawaiAktif' => $pegawaiList->where('status_aktif', true)->count(),
         ]);
     }
-    
+
     public function toggleStaffStatus(int $id): RedirectResponse
     {
         $pegawai = Pegawai::query()
@@ -320,7 +320,7 @@ class OwnerDashboardController extends Controller
 
     private function currentInviteCode(): string
     {
-        $seed = 'larisma-' . intdiv(now()->timestamp, 60);
+        $seed = 'larisma-'.intdiv(now()->timestamp, 60);
         $hash = 2166136261;
 
         foreach (str_split($seed) as $character) {

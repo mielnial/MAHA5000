@@ -13,9 +13,13 @@ class EnsureWorkArea
         Closure $next,
         string $workArea
     ): Response {
-        if ($request->session()->get('work_area') !== $workArea) {
-            return redirect()->route('work-area.choose');
+        $pegawai = $request->user();
+
+        if (! $pegawai || $pegawai->area_kerja !== $workArea) {
+            abort(403, 'Akun ini tidak memiliki akses ke bagian kerja tersebut.');
         }
+
+        $request->session()->put('work_area', $workArea);
 
         return $next($request);
     }

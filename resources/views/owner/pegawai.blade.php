@@ -7,7 +7,7 @@
         <div>
             <div class="eyebrow">Larisma · Ruang Pemilik</div>
             <h1>Akun pegawai</h1>
-            <p>Kelola akun pegawai. Bagian depan atau belakang dipilih saat pegawai masuk.</p>
+            <p>Kelola akun pegawai dan lihat bagian kerja yang ditetapkan untuk tiap akun.</p>
         </div>
     </div>
 
@@ -54,7 +54,7 @@
     </article>
 
     <div class="notice" style="margin:14px 0">
-        Gunakan satu akun pegawai; pilih ruang kerja yang sesuai setelah username dan kata sandi berhasil diverifikasi.
+        Setiap akun pegawai terikat ke satu bagian kerja. Area ditentukan saat pendaftaran dan tidak bisa ditukar dari profil.
     </div>
 
     <div class="grid stats">
@@ -109,6 +109,7 @@
                         <tr>
                             <th>Nama</th>
                             <th>Username</th>
+                            <th>Bagian kerja</th>
                             <th>Status akun</th>
                             <th>Aksi</th>
                         </tr>
@@ -133,6 +134,7 @@
                                     </div>
                                 </td>
                                 <td data-label="Username">{{ $pegawai->username }}</td>
+                                <td data-label="Bagian kerja">{{ $pegawai->area_kerja === 'back' ? 'Belakang' : 'Depan' }}</td>
                                 <td data-label="Status akun">
                                     @if ($pegawai->status_aktif)
                                         <span class="status ready">Aktif</span>

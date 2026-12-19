@@ -8,7 +8,6 @@ use App\Http\Controllers\PesananController;
 use App\Http\Controllers\StokController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureWorkArea;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -35,16 +34,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
 
-    Route::get('/pilih-area', function () {
-        if (Auth::user()->peran !== 'pegawai') {
-            abort(403);
-        }
-
-        return view('auth.pilih-area');
-    })->name('work-area.choose');
-
-    Route::post('/pilih-area', [LoginController::class, 'selectWorkArea'])
-        ->name('work-area.store');
 });
 
 Route::redirect('/', '/depan');

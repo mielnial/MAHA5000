@@ -43,7 +43,6 @@ state.rangeFrom ||= todayISO().slice(0, 8) + '01'; state.rangeTo ||= todayISO();
 function save() { localStorage.setItem('larisma_ui', JSON.stringify(state)) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) } function initials(s) { return (s || 'LR').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase() }
 function notify(s) { let t = document.querySelector('#toast'); t.textContent = s; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2300) }
 function logo() { return '<div class="brand"><img class="brand-logo" src="' + assetUrl('assets/logo-larisma.jpg') + '" alt="Larisma Laundry"></div>' }
-function enter(role, name, username) { state.user = { role, name, username }; state.view = 'home'; state.mode = 'kasir'; save(); render() }
 function header(title, desc, action = '') { const role = state.user.role || 'front'; const label = role === 'owner' ? 'ruang pemilik' : role === 'back' ? 'ruang staf belakang' : 'ruang staf depan'; return '<div class="page-head"><div><div class="eyebrow">Larisma · ' + label + '</div><h1>' + title + '</h1><p>' + desc + '</p></div><div class="head-actions">' + action + '</div></div>' }
 function statGlyph(icon) { const svg = body => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>'; const bank = '<rect x="3.5" y="8" width="17" height="11" rx="2"/><circle cx="12" cy="13.5" r="2.5"/><path d="M6.5 11h.01M17.5 16h.01" stroke-linecap="round"/>'; const icons = { '↗': svg(bank), '↘': svg(bank), '≈': svg('<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 9h10M7 12h5m-5 4h10" stroke-linecap="round"/>'), '＝': svg('<circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8" stroke-linecap="round"/>'), '▤': svg('<path d="M6 3.5h9l3 3V21H6z"/><path d="M14.5 3.5V7H18M9 11h6m-6 3h6m-6 3h4" stroke-linecap="round" stroke-linejoin="round"/>'), '◌': svg('<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/>'), '✓': svg('<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9" stroke-linecap="round" stroke-linejoin="round"/>'), 'Rp': svg('<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6m-14 4v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>'), '!': svg('<path d="M12 3 22 20H2L12 3Z" stroke-linejoin="round"/><path d="M12 9v5m0 3h.01" stroke-linecap="round"/>'), '＋': svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8" stroke-linecap="round"/>'), '▧': svg('<path d="m3 7 9-4 9 4-9 4-9-4Z" stroke-linejoin="round"/><path d="M3 7v10l9 4 9-4V7M12 11v10" stroke-linejoin="round"/>') }; return icons[icon] || '<span aria-hidden="true">' + icon + '</span>' }
 function stat(label, value, icon, foot, kind = '', cardClass = '') { return '<article class="card stat ' + cardClass + '"><div class="stat-top"><span class="stat-label">' + label + '</span><span class="stat-icon ' + kind + '" aria-hidden="true">' + statGlyph(icon) + '</span></div><div class="stat-value">' + value + '</div><div class="stat-foot">' + foot + '</div></article>' }
@@ -63,11 +62,6 @@ function profileDialog() {
                 <div><strong>${esc(account.name)}</strong><small>${roleName}</small></div>
                 <span class="profile-role-badge">Akun aktif</span>
             </div>
-            ${state.user.role !== 'owner' ? `
-            <section class="profile-switch-section">
-                <button class="btn soft" type="button" id="switchWorkArea">Pindah bagian kerja</button>
-                <p class="profile-backup-note">Beralih antara bagian depan dan belakang tanpa masuk ulang.</p>
-            </section>` : ''}
             <form id="laravelProfileForm">
             <section class="profile-login-section">
                 <div class="profile-section-heading"><h4>Data login</h4><span>Identitas masuk akun ini</span></div>
@@ -97,10 +91,6 @@ function profileDialog() {
             </section>
         `);
         document.querySelector('.modal').classList.add('profile-account-modal');
-        const switchWorkArea = document.querySelector('#switchWorkArea');
-        if (switchWorkArea) switchWorkArea.onclick = () => {
-            window.location.assign(window.LarismaLaravel.workAreaUrl);
-        };
         document.querySelector('#laravelProfileForm').onsubmit = async event => {
             event.preventDefault();
             const button = document.querySelector('#saveProfile');
@@ -176,11 +166,6 @@ function profileDialog() {
             <div><strong>${esc(account.name)}</strong><small>${roleName}</small></div>
             <span class="profile-role-badge">Akun aktif</span>
         </div>
-        ${!isOwner ? `
-        <section class="profile-switch-section">
-            <button class="btn soft" type="button" id="switchWorkArea">Pindah bagian kerja</button>
-            <p class="profile-backup-note">Beralih antara bagian depan dan belakang tanpa masuk ulang.</p>
-        </section>` : ''}
         <section class="profile-login-section">
             <div class="profile-section-heading"><h4>Data login</h4><span>Identitas masuk akun ini</span></div>
             <div class="form-grid profile-fields">
@@ -207,8 +192,6 @@ function profileDialog() {
         </section>
     `);
     document.querySelector('.modal').classList.add('profile-account-modal');
-    const switchWorkArea = document.querySelector('#switchWorkArea');
-    if (switchWorkArea) switchWorkArea.onclick = () => chooseWorkArea(state.user.name, state.user.username);
     document.querySelector('#toggleStoredPassword').onclick = e => { const input = document.querySelector('#storedPassword'); input.type = input.type === 'password' ? 'text' : 'password'; e.currentTarget.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyikan' };
     document.querySelector('#exportBackup').onclick = downloadBackup;
     const backupFile = document.querySelector('#backupFile');
@@ -282,7 +265,6 @@ async function importBackup(event) {
         notify('File tidak bisa dibaca. Pilih file backup JSON Larisma.');
     }
 }
-function chooseWorkArea(name, username) { const frontIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10h16v10H4z"/><path d="M7 10V6h10v4"/><path d="M9 13h6v3H9z"/><path d="M7 20v-2h10"/></svg>'; const backIcon = serviceGroupArtwork('Kiloan'); modal('Pilih bagian kerja', '<p class="muted" style="font-size:12px;margin:0 0 14px">Halo ' + esc(name) + ', mau masuk ke bagian mana untuk sesi ini?</p><div class="role-choice"><button type="button" data-enter-role="front"><span class="role-choice-icon">' + frontIcon + '</span><span><strong>Bagian depan</strong><small>Pesanan dan kasir</small></span><span class="role-choice-arrow">›</span></button><button type="button" data-enter-role="back"><span class="role-choice-icon">' + backIcon + '</span><span><strong>Bagian belakang</strong><small>Operasional dan stok</small></span><span class="role-choice-arrow">›</span></button></div>'); document.querySelectorAll('[data-enter-role]').forEach(button => button.onclick = () => { const role = button.dataset.enterRole; document.querySelector('.modal-bg')?.remove(); enter(role, name, username) }) }
 function login() {
     window.location.replace('/login');
 }

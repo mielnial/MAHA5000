@@ -15,7 +15,7 @@
     $larismaUser = auth()->user();
     $larismaRole = $larismaUser?->peran === 'owner'
       ? 'owner'
-      : session('work_area');
+      : ($larismaUser?->area_kerja === 'back' ? 'back' : 'front');
     $larismaView = match (true) {
       request()->routeIs('depan.orders') => 'orders',
       request()->routeIs('depan.cashier') => 'cashier',
@@ -59,7 +59,6 @@
       'viewUrls' => $larismaViewUrls,
       'assetBase' => asset('/'),
       'logoutUrl' => route('logout'),
-      'workAreaUrl' => route('work-area.choose'),
       'csrfToken' => csrf_token(),
       'profileUpdateUrl' => route('profile.update'),
       'backupExportUrl' => route('backup.export'),

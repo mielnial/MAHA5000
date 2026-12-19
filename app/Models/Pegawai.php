@@ -25,6 +25,7 @@ class Pegawai extends Authenticatable
         'username',
         'password_hash',
         'peran',
+        'area_kerja',
         'status_aktif',
     ];
 
@@ -38,12 +39,14 @@ class Pegawai extends Authenticatable
             'status_aktif' => 'boolean',
         ];
     }
-public function setRawAttributes(array $attributes, $sync = false)
-{
-    $attributes = array_change_key_case($attributes, CASE_LOWER);
 
-    return parent::setRawAttributes($attributes, $sync);
-}
+    public function setRawAttributes(array $attributes, $sync = false)
+    {
+        $attributes = array_change_key_case($attributes, CASE_LOWER);
+
+        return parent::setRawAttributes($attributes, $sync);
+    }
+
     public function getAuthPasswordName()
     {
         return 'password_hash';

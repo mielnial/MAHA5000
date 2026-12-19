@@ -160,6 +160,14 @@
                                     <label for="registerUsername">Username</label>
                                     <input id="registerUsername" name="username" value="{{ old('username') }}" maxlength="50" autocomplete="username" autocapitalize="none" placeholder="nama.pegawai" required>
                                 </div>
+                                <div class="field">
+                                    <label for="registerArea">Bagian kerja</label>
+                                    <select id="registerArea" name="area_kerja" required>
+                                        <option value="" disabled @selected(! old('area_kerja'))>Pilih bagian kerja</option>
+                                        <option value="front" @selected(old('area_kerja') === 'front')>Pegawai bagian depan</option>
+                                        <option value="back" @selected(old('area_kerja') === 'back')>Pegawai bagian belakang</option>
+                                    </select>
+                                </div>
                                 <div class="lkn-field-pair">
                                     <div class="field">
                                         <label for="registerPassword">Kata sandi</label>

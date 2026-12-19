@@ -179,6 +179,6 @@ class BackupController extends Controller
             return 'owner';
         }
 
-        return $request->session()->get('work_area') === 'back' ? 'back' : 'front';
+        return Auth::user()->area_kerja === 'back' ? 'back' : 'front';
     }
 }
