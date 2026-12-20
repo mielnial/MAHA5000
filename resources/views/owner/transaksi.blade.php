@@ -83,7 +83,7 @@
                 class="btn soft"
                 href="{{ route('owner.transactions.export', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
             >
-                Unduh CSV
+                Unduh Excel (.xlsx)
             </a>
         </div>
 
