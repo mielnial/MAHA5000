@@ -2,6 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use App\Models\Pegawai;
 use App\Models\role\pegawaibelakang\BarangStok;
 use App\Models\role\pegawaibelakang\PenerimaanStok;
@@ -102,52 +109,214 @@ class OwnerDashboardController extends Controller
 
     public function exportTransactions(Request $request): StreamedResponse
     {
-        [$awal, $akhir, $statusPembayaran] = $this->resolveTransactionFilter($request);
+        [$awal, $akhir, $statusPembayaran] =
+            $this->resolveTransactionFilter($request);
 
-        $pesanan = $this->buildTransactionsQuery($awal, $akhir, $statusPembayaran)->get();
+        $pesanan = $this->buildTransactionsQuery(
+            $awal,
+            $akhir,
+            $statusPembayaran
+        )->get();
 
         return response()->streamDownload(function () use ($pesanan): void {
-            $file = fopen('php://output', 'w');
+            $spreadsheet = new Spreadsheet();
 
-            fwrite($file, "\xEF\xBB\xBF");
+            $tulisBaris = static function (
+                Worksheet $sheet,
+                int $nomorBaris,
+                array $nilai
+            ): void {
+                foreach ($nilai as $index => $value) {
+                    $alamat = Coordinate::stringFromColumnIndex($index + 1)
+                        . $nomorBaris;
 
-            fputcsv($file, [
+                    if (is_int($value) || is_float($value)) {
+                        $sheet->setCellValueExplicit(
+                            $alamat,
+                            $value,
+                            DataType::TYPE_NUMERIC
+                        );
+                    } else {
+                        $sheet->setCellValueExplicit(
+                            $alamat,
+                            (string) ($value ?? ''),
+                            DataType::TYPE_STRING
+                        );
+                    }
+                }
+            };
+
+            $rapikanSheet = static function (
+                Worksheet $sheet,
+                string $kolomAkhir,
+                int $barisAkhir,
+                array $lebarKolom
+            ): void {
+                $rentang = "A1:{$kolomAkhir}{$barisAkhir}";
+
+                $sheet->getStyle("A1:{$kolomAkhir}1")->applyFromArray([
+                    'font' => [
+                        'bold' => true,
+                        'color' => ['rgb' => 'FFFFFF'],
+                    ],
+                    'fill' => [
+                        'fillType' => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => '123F82'],
+                    ],
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_CENTER,
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                        'wrapText' => true,
+                    ],
+                ]);
+
+                $sheet->getStyle($rentang)
+                    ->getAlignment()
+                    ->setVertical(Alignment::VERTICAL_CENTER);
+
+                $sheet->getDefaultRowDimension()->setRowHeight(21);
+                $sheet->getRowDimension(1)->setRowHeight(32);
+                $sheet->freezePane('A2');
+                $sheet->setAutoFilter($rentang);
+
+                foreach ($lebarKolom as $kolom => $lebar) {
+                    $sheet->getColumnDimension($kolom)->setWidth($lebar);
+                }
+            };
+
+            // Sheet pertama: satu baris untuk setiap pesanan.
+            $sheetPesanan = $spreadsheet->getActiveSheet();
+            $sheetPesanan->setTitle('Pesanan');
+
+            $tulisBaris($sheetPesanan, 1, [
                 'Tanggal',
                 'ID Pesanan',
-                'Pelanggan',
-                'Layanan',
+                'ID Pemesan',
+                'Nama Pelanggan',
                 'Status Pesanan',
+                'Metode Bayar',
                 'Status Pembayaran',
                 'Sudah Dibayar',
-                'Total',
+                'Sisa Pembayaran',
+                'Total Pesanan',
             ]);
 
+            $barisPesanan = 2;
+
             foreach ($pesanan as $item) {
-                $layanan = $item->detailPesanan->isNotEmpty()
-                    ? $item->detailPesanan
-                        ->map(function ($detail): string {
-                            $nama = $detail->kategoriPesanan?->nama_kategori ?? 'Layanan';
+                $sudahDibayar = $this->jumlahDibayar($item);
+                $total = (float) $item->total;
 
-                            return $nama.' ('.$detail->jumlah.' '.$detail->satuan.')';
-                        })
-                        ->implode('; ')
-                    : ($item->kategoriPesanan?->nama_kategori ?? '-');
-
-                fputcsv($file, [
-                    $item->tanggal_masuk?->format('Y-m-d H:i:s') ?? '',
-                    $item->id_pesanan,
+                $tulisBaris($sheetPesanan, $barisPesanan, [
+                    $item->tanggal_masuk?->format('d/m/Y H:i') ?? '',
+                    (string) $item->id_pesanan,
+                    (string) $item->id_pemesan,
                     $item->pemesan?->nama ?? '',
-                    $layanan,
                     $item->status_pesanan ?? '',
+                    $item->metode_bayar ?? '',
                     $item->status_pembayaran ?? '',
-                    $this->jumlahDibayar($item),
-                    (float) $item->total,
+                    $sudahDibayar,
+                    max($total - $sudahDibayar, 0),
+                    $total,
                 ]);
+
+                $barisPesanan++;
             }
 
-            fclose($file);
-        }, 'transaksi-owner-'.now()->format('Ymd-His').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            $barisAkhirPesanan = max($barisPesanan - 1, 1);
+
+            $rapikanSheet(
+                $sheetPesanan,
+                'J',
+                $barisAkhirPesanan,
+                [
+                    'A' => 20,
+                    'B' => 16,
+                    'C' => 16,
+                    'D' => 26,
+                    'E' => 21,
+                    'F' => 18,
+                    'G' => 22,
+                    'H' => 18,
+                    'I' => 18,
+                    'J' => 18,
+                ]
+            );
+
+            if ($barisAkhirPesanan >= 2) {
+                $sheetPesanan
+                    ->getStyle("H2:J{$barisAkhirPesanan}")
+                    ->getNumberFormat()
+                    ->setFormatCode('"Rp" #,##0');
+            }
+
+            // Sheet kedua: satu baris untuk setiap rincian layanan pesanan.
+            $sheetRincian = $spreadsheet->createSheet();
+            $sheetRincian->setTitle('Rincian Layanan');
+
+            $tulisBaris($sheetRincian, 1, [
+                'Tanggal Pesanan',
+                'ID Pesanan',
+                'ID Detail',
+                'ID Kategori',
+                'Nama Layanan',
+                'Jumlah / Berat',
+                'Satuan',
+                'Tarif Saat Pesan',
+                'Subtotal',
+            ]);
+
+            $barisRincian = 2;
+
+            foreach ($pesanan as $item) {
+                foreach ($item->detailPesanan as $detail) {
+                    $tulisBaris($sheetRincian, $barisRincian, [
+                        $item->tanggal_masuk?->format('d/m/Y H:i') ?? '',
+                        (string) $item->id_pesanan,
+                        (string) $detail->id_detail,
+                        (string) $detail->id_kategori,
+                        $detail->kategoriPesanan?->nama_kategori ?? 'Layanan',
+                        (float) $detail->jumlah,
+                        $detail->satuan ?? '',
+                        (float) $detail->tarif_saat_pesan,
+                        (float) $detail->subtotal,
+                    ]);
+
+                    $barisRincian++;
+                }
+            }
+
+            $barisAkhirRincian = max($barisRincian - 1, 1);
+
+            $rapikanSheet(
+                $sheetRincian,
+                'I',
+                $barisAkhirRincian,
+                [
+                    'A' => 20,
+                    'B' => 16,
+                    'C' => 14,
+                    'D' => 15,
+                    'E' => 30,
+                    'F' => 16,
+                    'G' => 14,
+                    'H' => 20,
+                    'I' => 18,
+                ]
+            );
+
+            if ($barisAkhirRincian >= 2) {
+                $sheetRincian
+                    ->getStyle("H2:I{$barisAkhirRincian}")
+                    ->getNumberFormat()
+                    ->setFormatCode('"Rp" #,##0');
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, 'transaksi-owner-' . now()->format('Ymd-His') . '.xlsx', [
+            'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
