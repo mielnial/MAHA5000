@@ -318,6 +318,7 @@ function purchaseDialog() {
         updateTotal();
     };
     itemInput.onchange = updateUnit;
+    updateUnit();
     quantityInput.oninput = updateTotal;
     priceInput.oninput = () => {
         const value = priceInput.value;
