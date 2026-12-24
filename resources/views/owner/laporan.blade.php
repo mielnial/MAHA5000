@@ -81,13 +81,37 @@
                 <h3>Rincian pesanan</h3>
                 <p>{{ $tanggal_mulai }} sampai {{ $tanggal_akhir }}</p>
             </div>
+            <button
+                class="btn soft"
+                type="button"
+                onclick="document.getElementById('pilih-format-laporan').showModal()"
+            >
+                Unduh laporan
+            </button>
+        </div>
+
+        <dialog id="pilih-format-laporan">
+            <h3>Pilih format unduhan</h3>
+            <p>Pilih format laporan pada periode {{ $tanggal_mulai }} sampai {{ $tanggal_akhir }}.</p>
+
             <a
                 class="btn soft"
-                href="{{ route('owner.transactions.export', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
+                href="{{ route('owner.reports.export.excel', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
             >
-                Unduh rincian Excel (.xlsx)
+                Unduh Excel (.xlsx)
             </a>
-        </div>
+
+            <a
+                class="btn soft"
+                href="{{ route('owner.reports.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
+            >
+                Unduh PDF
+            </a>
+
+    <form method="dialog">
+        <button class="btn" type="submit">Tutup</button>
+    </form>
+</dialog>
 
         @if ($pesanan->isEmpty())
             <p class="empty">Tidak ada pesanan pada periode ini.</p>
