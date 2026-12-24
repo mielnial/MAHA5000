@@ -79,13 +79,37 @@
                 <h3>Daftar transaksi pesanan</h3>
                 <p>Menampilkan detail layanan, status, dan nominal pembayaran.</p>
             </div>
+            <button
+                class="btn soft"
+                type="button"
+                onclick="document.getElementById('pilih-format-unduhan').showModal()"
+            >
+                Unduh transaksi
+            </button>
+        </div>
+
+        <dialog id="pilih-format-unduhan">
+            <h3>Pilih format unduhan</h3>
+            <p>Pilih format file transaksi yang ingin diunduh.</p>
+
             <a
                 class="btn soft"
                 href="{{ route('owner.transactions.export', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
             >
                 Unduh Excel (.xlsx)
             </a>
-        </div>
+
+            <a
+                class="btn soft"
+                href="{{ route('owner.transactions.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
+            >
+                Unduh PDF
+            </a>
+
+            <form method="dialog">
+                <button class="btn" type="submit">Tutup</button>
+            </form>
+        </dialog>
 
         @if ($pesanan->isEmpty())
             <p class="empty">Belum ada transaksi pada rentang ini.</p>

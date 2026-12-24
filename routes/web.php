@@ -120,8 +120,18 @@ Route::prefix('owner')
     ])
     ->group(function (): void {
         Route::get('/transaksi/export', [OwnerDashboardController::class, 'exportTransactions'])->name('transactions.export');
+        Route::get('/transaksi/export/pdf', [OwnerDashboardController::class, 'exportTransactionsPdf'])
+            ->name('transactions.export.pdf');
+        Route::get('/laporan/export/pdf', [OwnerDashboardController::class, 'exportReportPdf'])
+            ->name('reports.export.pdf');
+        Route::get('/laporan/export/excel', [OwnerDashboardController::class, 'exportReportExcel'])
+            ->name('reports.export.excel');
         Route::get('/transaksi', [OwnerDashboardController::class, 'transactions'])->name('transactions');
         Route::get('/pengeluaran', [OwnerDashboardController::class, 'expenses'])->name('expenses');
+        Route::get('/pengeluaran/export/excel', [OwnerDashboardController::class, 'exportExpensesExcel'])
+            ->name('expenses.export.excel');
+        Route::get('/pengeluaran/export/pdf', [OwnerDashboardController::class, 'exportExpensesPdf'])
+            ->name('expenses.export.pdf');
         Route::get('/laporan', [OwnerDashboardController::class, 'reports'])->name('reports');
         Route::get('/pegawai', [OwnerDashboardController::class, 'staff'])->name('staff');
         Route::patch('/pegawai/{id}/status', [OwnerDashboardController::class, 'toggleStaffStatus'])->name('staff.toggle-status');

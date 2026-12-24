@@ -9,6 +9,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Pegawai;
 use App\Models\role\pegawaibelakang\BarangStok;
 use App\Models\role\pegawaibelakang\PenerimaanStok;
@@ -320,6 +321,193 @@ class OwnerDashboardController extends Controller
         ]);
     }
 
+    public function exportTransactionsPdf(Request $request)
+    {
+        [$awal, $akhir, $statusPembayaran] =
+            $this->resolveTransactionFilter($request);
+
+        $pesanan = $this->buildTransactionsQuery(
+            $awal,
+            $akhir,
+            $statusPembayaran
+        )->get();
+
+        $pesanan->each(function (Pesanan $item): void {
+            $item->setAttribute(
+                'jumlah_dibayar_owner',
+                $this->jumlahDibayar($item)
+            );
+        });
+
+        $pdf = Pdf::loadView('owner.export-pdf', [
+            'pesanan' => $pesanan,
+            'tanggal_mulai' => $awal->toDateString(),
+            'tanggal_akhir' => $akhir->toDateString(),
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download(
+            'transaksi-owner-' . now()->format('Ymd-His') . '.pdf'
+        );
+    }
+
+    public function exportReportPdf(Request $request)
+    {
+        [$awal, $akhir] = $this->resolveDateRange($request);
+
+        $pesanan = Pesanan::query()
+            ->with(['pemesan', 'kategoriPesanan', 'detailPesanan.kategoriPesanan'])
+            ->whereBetween('tanggal_masuk', [$awal, $akhir])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_pesanan')
+            ->get();
+
+        $pesanan->each(function (Pesanan $item): void {
+            $sudahDibayar = $this->jumlahDibayar($item);
+
+            $item->setAttribute('jumlah_dibayar_owner', $sudahDibayar);
+            $item->setAttribute(
+                'sisa_pembayaran_owner',
+                max((float) $item->total - $sudahDibayar, 0)
+            );
+        });
+
+        $totalTagihan = (float) $pesanan->sum(
+            fn (Pesanan $item): float => (float) $item->total
+        );
+
+        $totalDibayar = (float) $pesanan->sum(
+            fn (Pesanan $item): float => (float) $item->jumlah_dibayar_owner
+        );
+
+        $pdf = Pdf::loadView('owner.laporan-pdf', [
+            'pesanan' => $pesanan,
+            'tanggal_mulai' => $awal->toDateString(),
+            'tanggal_akhir' => $akhir->toDateString(),
+            'totalTagihan' => $totalTagihan,
+            'totalDibayar' => $totalDibayar,
+            'sisaPembayaran' => max($totalTagihan - $totalDibayar, 0),
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download(
+            'laporan-owner-' . now()->format('Ymd-His') . '.pdf'
+        );
+    }
+
+    public function exportReportExcel(Request $request): StreamedResponse
+    {
+        [$awal, $akhir] = $this->resolveDateRange($request);
+
+        $pesanan = Pesanan::query()
+            ->with(['pemesan'])
+            ->whereBetween('tanggal_masuk', [$awal, $akhir])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_pesanan')
+            ->get();
+
+        $totalTagihan = (float) $pesanan->sum(
+            fn (Pesanan $item): float => (float) $item->total
+        );
+
+        $totalDibayar = (float) $pesanan->sum(
+        fn (Pesanan $item): float => $this->jumlahDibayar($item)
+        );
+
+        $sisaPembayaran = max($totalTagihan - $totalDibayar, 0);
+
+        return response()->streamDownload(function () use (
+            $pesanan,
+            $awal,
+            $akhir,
+            $totalTagihan,
+            $totalDibayar,
+            $sisaPembayaran
+        ): void {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Laporan Pembayaran');
+
+            $sheet->setCellValue('A1', 'Laporan Pembayaran Pesanan');
+            $sheet->setCellValue(
+                'A2',
+                'Periode: ' . $awal->format('d/m/Y') . ' sampai ' . $akhir->format('d/m/Y')
+            );
+
+            $sheet->setCellValue('A3', 'Total Tagihan');
+            $sheet->setCellValue('B3', $totalTagihan);
+            $sheet->setCellValue('C3', 'Sudah Dibayar');
+            $sheet->setCellValue('D3', $totalDibayar);
+            $sheet->setCellValue('E3', 'Sisa Pembayaran');
+            $sheet->setCellValue('F3', $sisaPembayaran);
+
+            $sheet->fromArray([
+                [
+                    'Tanggal',
+                    'Pelanggan',
+                    'ID Pesanan',
+                    'Status Pembayaran',
+                    'Sudah Dibayar',
+                    'Sisa Pembayaran',
+                    'Total Tagihan',
+                ],
+            ], null, 'A5');
+
+            $baris = 6;
+
+            foreach ($pesanan as $item) {
+                $dibayar = $this->jumlahDibayar($item);
+
+                $sheet->fromArray([[
+                    $item->tanggal_masuk?->format('d/m/Y H:i') ?? '-',
+                    $item->pemesan?->nama ?? '-',
+                    (string) $item->id_pesanan,
+                    $item->status_pembayaran ?? '-',
+                    $dibayar,
+                    max((float) $item->total - $dibayar, 0),
+                    (float) $item->total,
+                ]], null, 'A' . $baris);
+
+                $baris++;
+            }
+
+            $sheet->getStyle('A5:G5')->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => 'FFFFFF'],
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '123F82'],
+                ],
+            ]);
+
+            if ($baris > 6) {
+                $sheet->getStyle('E6:G' . ($baris - 1))
+                    ->getNumberFormat()
+                    ->setFormatCode('"Rp" #,##0');
+            }
+
+            foreach ([
+                'A' => 20,
+                'B' => 26,
+                'C' => 18,
+                'D' => 22,
+                'E' => 18,
+                'F' => 18,
+                'G' => 18,
+            ] as $kolom => $lebar) {
+                $sheet->getColumnDimension($kolom)->setWidth($lebar);
+            }
+
+            $sheet->freezePane('A6');
+            $sheet->setAutoFilter('A5:G' . max($baris - 1, 5));
+
+            (new Xlsx($spreadsheet))->save('php://output');
+        }, 'laporan-owner-' . now()->format('Ymd-His') . '.xlsx', [
+            'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
     public function reports(Request $request): View
     {
         [$awal, $akhir] = $this->resolveDateRange($request);
@@ -356,6 +544,249 @@ class OwnerDashboardController extends Controller
             'totalTagihan' => $totalTagihan,
             'totalDibayar' => $totalDibayar,
             'sisaPembayaran' => max($totalTagihan - $totalDibayar, 0),
+        ]);
+    }
+
+    public function exportExpensesExcel(Request $request): StreamedResponse
+    {
+        [$awal, $akhir] = $this->resolveDateRange($request);
+        $rentangTanggal = [$awal->toDateString(), $akhir->toDateString()];
+
+        $penerimaan = PenerimaanStok::query()
+            ->with(['pegawai', 'barangs'])
+            ->whereBetween('tanggal', $rentangTanggal)
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id_penerimaan')
+            ->get();
+
+        $pengeluaranStok = PengeluaranStok::query()
+            ->with(['pegawai', 'barangs'])
+            ->whereBetween('tanggal', $rentangTanggal)
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id_pengeluaran')
+            ->get();
+
+        $daftarStok = BarangStok::query()
+            ->orderBy('nama_barang')
+            ->get([
+                'id_barang',
+                'kode_barang',
+                'nama_barang',
+                'satuan',
+                'stok_tersedia',
+                'stok_minimum',
+            ]);
+
+        return response()->streamDownload(function () use (
+            $awal,
+            $akhir,
+            $penerimaan,
+            $pengeluaranStok,
+            $daftarStok
+        ): void {
+            $spreadsheet = new Spreadsheet();
+            $sheetPertama = true;
+
+            $buatSheet = static function (
+                string $namaSheet,
+                array $header,
+                array $baris,
+                array $lebarKolom,
+                array $kolomRupiah = []
+            ) use ($spreadsheet, &$sheetPertama): void {
+                $sheet = $sheetPertama
+                    ? $spreadsheet->getActiveSheet()
+                    : $spreadsheet->createSheet();
+
+                $sheetPertama = false;
+                $sheet->setTitle($namaSheet);
+
+                $sheet->setCellValue('A1', $namaSheet);
+                $sheet->setCellValue(
+                    'A2',
+                    'Periode: ' .
+                        $GLOBALS['tanggalAwalEkspor']->format('d/m/Y') .
+                        ' sampai ' .
+                        $GLOBALS['tanggalAkhirEkspor']->format('d/m/Y')
+                );
+
+                $sheet->fromArray([$header], null, 'A4');
+
+                if ($baris !== []) {
+                    $sheet->fromArray($baris, null, 'A5');
+                }
+
+                $kolomTerakhir = Coordinate::stringFromColumnIndex(count($header));
+                $barisTerakhir = max(count($baris) + 4, 4);
+
+                $sheet->getStyle("A4:{$kolomTerakhir}4")->applyFromArray([
+                    'font' => [
+                        'bold' => true,
+                        'color' => ['rgb' => 'FFFFFF'],
+                    ],
+                    'fill' => [
+                        'fillType' => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => '123F82'],
+                    ],
+                ]);
+
+                foreach ($lebarKolom as $nomorKolom => $lebar) {
+                    $kolom = Coordinate::stringFromColumnIndex($nomorKolom + 1);
+                    $sheet->getColumnDimension($kolom)->setWidth($lebar);
+                }
+
+                foreach ($kolomRupiah as $nomorKolom) {
+                    if ($baris !== []) {
+                        $kolom = Coordinate::stringFromColumnIndex($nomorKolom);
+                        $sheet->getStyle("{$kolom}5:{$kolom}{$barisTerakhir}")
+                            ->getNumberFormat()
+                            ->setFormatCode('"Rp" #,##0');
+                    }
+                }
+
+                $sheet->freezePane('A5');
+                $sheet->setAutoFilter("A4:{$kolomTerakhir}{$barisTerakhir}");
+            };
+
+            $GLOBALS['tanggalAwalEkspor'] = $awal;
+            $GLOBALS['tanggalAkhirEkspor'] = $akhir;
+
+            $barisPembelian = $penerimaan->map(function (PenerimaanStok $item): array {
+                $daftarBarang = $item->barangs
+                    ->map(function (BarangStok $barang): string {
+                        return $barang->nama_barang .
+                            ' (' . (float) $barang->pivot->jumlah_beli .
+                            ' ' . $barang->satuan . ')';
+                    })
+                    ->implode('; ');
+
+                return [
+                    $item->tanggal?->format('d/m/Y') ?? '-',
+                    (string) $item->id_penerimaan,
+                    $item->pegawai?->nama ?? '-',
+                    $daftarBarang,
+                    (float) $item->total_biaya,
+                ];
+            })->all();
+
+            $buatSheet(
+                'Pembelian',
+                ['Tanggal', 'ID Pembelian', 'Dicatat oleh', 'Barang dibeli', 'Total biaya'],
+                $barisPembelian,
+                [15, 28, 24, 60, 20],
+                [5]
+            );
+
+            $barisPemakaian = $pengeluaranStok->map(function (PengeluaranStok $item): array {
+                $daftarBarang = $item->barangs
+                    ->map(function (BarangStok $barang): string {
+                        return $barang->nama_barang .
+                            ' (' . (float) $barang->pivot->jumlah_pengambilan .
+                            ' ' . $barang->satuan . ')';
+                    })
+                    ->implode('; ');
+
+                return [
+                    $item->tanggal?->format('d/m/Y') ?? '-',
+                    (string) $item->id_pengeluaran,
+                    $item->pegawai?->nama ?? '-',
+                    $daftarBarang,
+                ];
+            })->all();
+
+            $buatSheet(
+                'Pemakaian',
+                ['Tanggal', 'ID Pemakaian', 'Dicatat oleh', 'Barang dipakai'],
+                $barisPemakaian,
+                [15, 28, 24, 60]
+            );
+
+            $barisMutasi = [];
+
+            foreach ($penerimaan as $item) {
+                foreach ($item->barangs as $barang) {
+                    $jumlah = (float) $barang->pivot->jumlah_beli;
+                    $harga = (float) $barang->pivot->harga_per_unit;
+
+                    $barisMutasi[] = [
+                        $item->tanggal?->format('d/m/Y') ?? '-',
+                        (string) $item->id_penerimaan,
+                        'Masuk',
+                        $barang->kode_barang,
+                        $barang->nama_barang,
+                        $jumlah,
+                        $barang->satuan,
+                        $item->pegawai?->nama ?? '-',
+                        round($jumlah * $harga, 2),
+                    ];
+                }
+            }
+
+            foreach ($pengeluaranStok as $item) {
+                foreach ($item->barangs as $barang) {
+                    $barisMutasi[] = [
+                        $item->tanggal?->format('d/m/Y') ?? '-',
+                        (string) $item->id_pengeluaran,
+                        'Keluar',
+                        $barang->kode_barang,
+                        $barang->nama_barang,
+                        (float) $barang->pivot->jumlah_pengambilan,
+                        $barang->satuan,
+                        $item->pegawai?->nama ?? '-',
+                        null,
+                    ];
+                }
+            }
+
+            $buatSheet(
+                'Mutasi Stok',
+                [
+                    'Tanggal',
+                    'ID Transaksi',
+                    'Pergerakan',
+                    'Kode Barang',
+                    'Nama Barang',
+                    'Jumlah',
+                    'Satuan',
+                    'Dicatat oleh',
+                    'Nilai pembelian',
+                ],
+                $barisMutasi,
+                [15, 28, 16, 18, 30, 14, 14, 24, 20],
+                [9]
+            );
+
+            $barisKondisi = $daftarStok->map(function (BarangStok $barang): array {
+                return [
+                    $barang->kode_barang,
+                    $barang->nama_barang,
+                    (float) $barang->stok_tersedia,
+                    $barang->satuan,
+                    (float) $barang->stok_minimum,
+                    (float) $barang->stok_tersedia <= (float) $barang->stok_minimum
+                        ? 'Perlu Beli'
+                        : 'Aman',
+                ];
+            })->all();
+
+            $buatSheet(
+                'Kondisi Stok',
+                [
+                    'Kode Barang',
+                    'Nama Barang',
+                    'Stok Tersedia',
+                    'Satuan',
+                    'Stok Minimum',
+                    'Status',
+                ],
+                $barisKondisi,
+                [18, 32, 18, 14, 18, 18]
+            );
+
+            (new Xlsx($spreadsheet))->save('php://output');
+        }, 'pengeluaran-owner-' . now()->format('Ymd-His') . '.xlsx', [
+            'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
