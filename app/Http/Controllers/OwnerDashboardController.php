@@ -593,7 +593,7 @@ class OwnerDashboardController extends Controller
                 array $baris,
                 array $lebarKolom,
                 array $kolomRupiah = []
-            ) use ($spreadsheet, &$sheetPertama): void {
+            ) use ($spreadsheet, &$sheetPertama, $awal, $akhir): void {
                 $sheet = $sheetPertama
                     ? $spreadsheet->getActiveSheet()
                     : $spreadsheet->createSheet();
@@ -604,10 +604,8 @@ class OwnerDashboardController extends Controller
                 $sheet->setCellValue('A1', $namaSheet);
                 $sheet->setCellValue(
                     'A2',
-                    'Periode: ' .
-                        $GLOBALS['tanggalAwalEkspor']->format('d/m/Y') .
-                        ' sampai ' .
-                        $GLOBALS['tanggalAkhirEkspor']->format('d/m/Y')
+                    'Periode: ' . $awal->format('d/m/Y') .
+                    ' sampai ' . $akhir->format('d/m/Y')
                 );
 
                 $sheet->fromArray([$header], null, 'A4');
@@ -647,9 +645,6 @@ class OwnerDashboardController extends Controller
                 $sheet->freezePane('A5');
                 $sheet->setAutoFilter("A4:{$kolomTerakhir}{$barisTerakhir}");
             };
-
-            $GLOBALS['tanggalAwalEkspor'] = $awal;
-            $GLOBALS['tanggalAkhirEkspor'] = $akhir;
 
             $barisPembelian = $penerimaan->map(function (PenerimaanStok $item): array {
                 $daftarBarang = $item->barangs
@@ -792,6 +787,10 @@ class OwnerDashboardController extends Controller
 
     public function expenses(Request $request): View
     {
+         return view('owner.pengeluaran', $this->expenseReportData($request));
+    }
+    private function expenseReportData(Request $request): array
+    {
         [$awal, $akhir] = $this->resolveDateRange($request);
         $rentangTanggal = [$awal->toDateString(), $akhir->toDateString()];
 
@@ -859,7 +858,7 @@ class OwnerDashboardController extends Controller
             fn (BarangStok $barang): bool => (float) $barang->stok_tersedia <= (float) $barang->stok_minimum
         )->count();
 
-        return view('owner.pengeluaran', [
+        return [
             'penerimaan' => $penerimaan,
             'pengeluaranStok' => $pengeluaranStok,
             'mutasiStok' => $mutasiStok,
@@ -870,7 +869,18 @@ class OwnerDashboardController extends Controller
             'jumlahStokMenipis' => $jumlahStokMenipis,
             'tanggal_mulai' => $awal->toDateString(),
             'tanggal_akhir' => $akhir->toDateString(),
-        ]);
+        ];
+    }
+    public function exportExpensesPdf(Request $request)
+    {
+        $pdf = Pdf::loadView(
+            'owner.pengeluaran-pdf',
+            $this->expenseReportData($request)
+        )->setPaper('a4', 'landscape');
+
+        return $pdf->download(
+            'pengeluaran-owner-' . now()->format('Ymd-His') . '.pdf'
+        );
     }
 
     public function staff(): View

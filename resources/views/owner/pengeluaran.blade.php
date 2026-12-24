@@ -26,6 +26,37 @@
         </div>
     </div>
 
+    <button
+        class="btn soft"
+        type="button"
+        onclick="document.getElementById('pilih-format-pengeluaran').showModal()"
+    >
+        Unduh laporan pengeluaran
+    </button>
+
+    <dialog id="pilih-format-pengeluaran">
+        <h3>Pilih format unduhan</h3>
+        <p>Periode {{ $tanggal_mulai }} sampai {{ $tanggal_akhir }}</p>
+
+        <a
+            class="btn soft"
+            href="{{ route('owner.expenses.export.excel', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
+        >
+            Unduh Excel (.xlsx)
+        </a>
+
+        <a
+            class="btn soft"
+            href="{{ route('owner.expenses.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
+        >
+            Unduh PDF
+        </a>
+
+        <form method="dialog">
+            <button class="btn" type="submit">Tutup</button>
+        </form>
+    </dialog>
+
     @if ($errors->any())
         <div class="cash-alert-banner" role="alert">
             <span class="cash-alert-symbol">!</span>
