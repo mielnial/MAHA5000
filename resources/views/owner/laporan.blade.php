@@ -90,28 +90,34 @@
             </button>
         </div>
 
-        <dialog id="pilih-format-laporan">
-            <h3>Pilih format unduhan</h3>
-            <p>Pilih format laporan pada periode {{ $tanggal_mulai }} sampai {{ $tanggal_akhir }}.</p>
+       <dialog id="pilih-format-laporan" class="owner-download-dialog">
+            <div class="download-dialog-header">
+                LARISMA LAUNDRY
+            </div>
 
-            <a
-                class="btn soft"
-                href="{{ route('owner.reports.export.excel', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
-            >
-                Unduh Excel (.xlsx)
-            </a>
+            <div class="download-dialog-body">
+                <h3>Pilih format unduhan</h3>
+                <p>Pilih format laporan pesanan yang ingin diunduh.</p>
 
-            <a
-                class="btn soft"
-                href="{{ route('owner.reports.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
-            >
-                Unduh PDF
-            </a>
+                <div class="download-dialog-options">
+                    <a href="{{ route('owner.reports.export.excel', [
+                        'tanggal_mulai' => $tanggal_mulai,
+                        'tanggal_akhir' => $tanggal_akhir
+                    ]) }}">Excel</a>
 
-    <form method="dialog">
-        <button class="btn" type="submit">Tutup</button>
-    </form>
-</dialog>
+                    <a href="{{ route('owner.reports.export.pdf', [
+                        'tanggal_mulai' => $tanggal_mulai,
+                        'tanggal_akhir' => $tanggal_akhir
+                    ]) }}">Pdf</a>
+                </div>
+
+                <form method="dialog">
+                    <button class="download-dialog-close" type="submit">
+                        Tutup
+                    </button>
+                </form>
+            </div>
+        </dialog>
 
         @if ($pesanan->isEmpty())
             <p class="empty">Tidak ada pesanan pada periode ini.</p>
