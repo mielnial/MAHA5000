@@ -88,27 +88,35 @@
             </button>
         </div>
 
-        <dialog id="pilih-format-unduhan">
-            <h3>Pilih format unduhan</h3>
-            <p>Pilih format file transaksi yang ingin diunduh.</p>
+        <dialog id="pilih-format-unduhan" class="owner-download-dialog">
+            <div class="download-dialog-header">
+                LARISMA LAUNDRY
+            </div>
 
-            <a
-                class="btn soft"
-                href="{{ route('owner.transactions.export', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
-            >
-                Unduh Excel (.xlsx)
-            </a>
+            <div class="download-dialog-body">
+                <h3>Pilih format unduhan</h3>
+                <p>Pilih format file transaksi yang ingin diunduh.</p>
 
-            <a
-                class="btn soft"
-                href="{{ route('owner.transactions.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir, 'status_pembayaran' => $status_pembayaran]) }}"
-            >
-                Unduh PDF
-            </a>
+                <div class="download-dialog-options">
+                    <a href="{{ route('owner.transactions.export', [
+                        'tanggal_mulai' => $tanggal_mulai,
+                        'tanggal_akhir' => $tanggal_akhir,
+                        'status_pembayaran' => $status_pembayaran
+                    ]) }}">Excel</a>
 
-            <form method="dialog">
-                <button class="btn" type="submit">Tutup</button>
-            </form>
+                    <a href="{{ route('owner.transactions.export.pdf', [
+                        'tanggal_mulai' => $tanggal_mulai,
+                        'tanggal_akhir' => $tanggal_akhir,
+                        'status_pembayaran' => $status_pembayaran
+                    ]) }}">Pdf</a>
+                </div>
+
+                <form method="dialog">
+                    <button class="download-dialog-close" type="submit">
+                        Tutup
+                    </button>
+                </form>
+            </div>
         </dialog>
 
         @if ($pesanan->isEmpty())

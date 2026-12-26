@@ -25,7 +25,7 @@
             </form>
         </div>
     </div>
-
+========
     <button
         class="btn soft"
         type="button"
@@ -34,27 +34,33 @@
         Unduh laporan pengeluaran
     </button>
 
-    <dialog id="pilih-format-pengeluaran">
-        <h3>Pilih format unduhan</h3>
-        <p>Periode {{ $tanggal_mulai }} sampai {{ $tanggal_akhir }}</p>
+   <dialog id="pilih-format-pengeluaran" class="owner-download-dialog">
+        <div class="download-dialog-header">
+            LARISMA LAUNDRY
+        </div>
 
-        <a
-            class="btn soft"
-            href="{{ route('owner.expenses.export.excel', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
-        >
-            Unduh Excel (.xlsx)
-        </a>
+        <div class="download-dialog-body">
+            <h3>Pilih format unduhan</h3>
+            <p>Pilih format laporan pengeluaran yang ingin diunduh.</p>
 
-        <a
-            class="btn soft"
-            href="{{ route('owner.expenses.export.pdf', ['tanggal_mulai' => $tanggal_mulai, 'tanggal_akhir' => $tanggal_akhir]) }}"
-        >
-            Unduh PDF
-        </a>
+            <div class="download-dialog-options">
+                <a href="{{ route('owner.expenses.export.excel', [
+                    'tanggal_mulai' => $tanggal_mulai,
+                    'tanggal_akhir' => $tanggal_akhir
+                ]) }}">Excel</a>
 
-        <form method="dialog">
-            <button class="btn" type="submit">Tutup</button>
-        </form>
+                <a href="{{ route('owner.expenses.export.pdf', [
+                    'tanggal_mulai' => $tanggal_mulai,
+                    'tanggal_akhir' => $tanggal_akhir
+                ]) }}">Pdf</a>
+            </div>
+
+            <form method="dialog">
+                <button class="download-dialog-close" type="submit">
+                    Tutup
+                </button>
+            </form>
+        </div>
     </dialog>
 
     @if ($errors->any())
