@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Pegawai;
 use Database\Seeders\KategoriPesananSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class PesananControllerTest extends TestCase
@@ -46,6 +47,8 @@ class PesananControllerTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('employeeId', 2)
+            ->assertJsonPath('workHours.start', 7)
+            ->assertJsonPath('workHours.end', 20)
             ->assertJsonCount(20, 'categories')
             ->assertJsonCount(0, 'orders');
     }
@@ -211,5 +214,59 @@ class PesananControllerTest extends TestCase
             'jumlah_bayar' => 50000,
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['jumlah_bayar']);
+    }
+
+    public function test_estimated_done_respects_working_hours(): void
+    {
+        $this->seed(KategoriPesananSeeder::class);
+        $this->seedPegawaiAktif();
+
+        $cases = [
+            ['2026-12-27 18:00:00', 'KAT-004', '2026-12-28', '28 Des 2026 · 09.00'],
+            ['2026-12-27 15:00:00', 'KAT-003', '2026-12-28', '28 Des 2026 · 10.00'],
+            ['2026-12-27 16:00:00', 'KAT-004', '2026-12-27', '27 Des 2026 · 20.00'],
+            ['2026-12-27 16:01:00', 'KAT-004', '2026-12-28', '28 Des 2026 · 07.01'],
+            ['2026-12-27 05:30:00', 'KAT-004', '2026-12-27', '27 Des 2026 · 11.00'],
+            ['2026-12-27 21:30:00', 'KAT-004', '2026-12-28', '28 Des 2026 · 11.00'],
+            ['2026-12-27 14:30:00', 'KAT-002', '2026-12-28', '28 Des 2026 · 14.30'],
+            ['2026-12-27 21:00:00', 'KAT-002', '2026-12-29', '29 Des 2026 · 07.00'],
+            ['2026-12-27 06:00:00', 'KAT-002', '2026-12-28', '28 Des 2026 · 07.00'],
+        ];
+
+        try {
+            foreach ($cases as [$enteredAt, $categoryId, $expectedIso, $expectedFormatted]) {
+                Carbon::setTestNow(Carbon::parse($enteredAt, 'Asia/Jakarta'));
+
+                $response = $this->postJson('/depan/pesanan', [
+                    'pemesan' => ['nama' => 'Pelanggan Jam Kerja'],
+                    'items' => [['id_kategori' => $categoryId, 'qty' => 2]],
+                    'metode_bayar' => 'Belum bayar',
+                ]);
+
+                $response->assertCreated()
+                    ->assertJsonPath('order.estimatedDoneISO', $expectedIso)
+                    ->assertJsonPath('order.estimatedDone', $expectedFormatted);
+            }
+
+            Carbon::setTestNow(Carbon::parse('2026-12-27 18:00:00', 'Asia/Jakarta'));
+
+            $mixed = $this->postJson('/depan/pesanan', [
+                'pemesan' => ['nama' => 'Pelanggan Campuran'],
+                'items' => [
+                    ['id_kategori' => 'KAT-004', 'qty' => 2],
+                    ['id_kategori' => 'KAT-002', 'qty' => 2],
+                ],
+                'metode_bayar' => 'Belum bayar',
+            ]);
+
+            $mixed->assertCreated()
+                ->assertJsonPath('order.hasMixedEstimates', true)
+                ->assertJsonPath('order.items.0.estimatedDone', '28 Des 2026 · 09.00')
+                ->assertJsonPath('order.items.1.estimatedDone', '28 Des 2026 · 18.00')
+                ->assertJsonPath('order.estimatedDoneISO', '2026-12-28')
+                ->assertJsonPath('order.estimatedDone', '28 Des 2026 · 18.00');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

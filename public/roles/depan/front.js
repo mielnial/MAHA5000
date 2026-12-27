@@ -4,6 +4,7 @@ let frontApiLoading = false;
 let frontEmployeeId = null;
 let frontCategories = [];
 let frontCustomers = [];
+let frontWorkHours = { start: 7, end: 20 };
 
 function frontCatalog() {
   return frontCategories;
@@ -20,6 +21,17 @@ async function loadFrontDataFromLaravel() {
   frontCustomers = Array.isArray(data.customers) ? data.customers : [];
   state.frontOrders = Array.isArray(data.orders) ? data.orders : [];
   frontEmployeeId = data.employeeId ?? null;
+  if (
+    data.workHours &&
+    Number.isFinite(Number(data.workHours.start)) &&
+    Number.isFinite(Number(data.workHours.end)) &&
+    Number(data.workHours.start) < Number(data.workHours.end)
+  ) {
+    frontWorkHours = {
+      start: Number(data.workHours.start),
+      end: Number(data.workHours.end),
+    };
+  }
   save();
 }
 
@@ -109,12 +121,69 @@ function frontFormatDateTime(date, withYear = true) {
   return dateText + ' · ' + timeText;
 }
 
+function frontFormatWorkHoursLabel() {
+  const pad = h => String(Math.floor(Number(h) || 0)).padStart(2, '0') + '.00';
+  return pad(frontWorkHours.start) + '–' + pad(frontWorkHours.end);
+}
+
+function frontCalculateEstimatedDone(startDate, hours) {
+  const startHour = Number(frontWorkHours?.start ?? 7);
+  const endHour = Number(frontWorkHours?.end ?? 20);
+  const startMinute = startHour * 60;
+  const endMinute = endHour * 60;
+
+  const cursor = new Date(startDate.getTime());
+  cursor.setSeconds(0, 0);
+  let minuteOfDay = (cursor.getHours() * 60) + cursor.getMinutes();
+
+  if (minuteOfDay < startMinute) {
+    cursor.setHours(startHour, 0, 0, 0);
+  } else if (minuteOfDay > endMinute) {
+    cursor.setDate(cursor.getDate() + 1);
+    cursor.setHours(startHour, 0, 0, 0);
+  }
+
+  const safeHours = Math.max(0, Math.floor(Number(hours) || 0));
+  const days = Math.floor(safeHours / 24);
+  let remainingMinutes = (safeHours % 24) * 60;
+
+  if (days > 0) {
+    cursor.setDate(cursor.getDate() + days);
+  }
+
+  while (remainingMinutes > 0) {
+    minuteOfDay = (cursor.getHours() * 60) + cursor.getMinutes();
+
+    if (minuteOfDay < startMinute) {
+      cursor.setHours(startHour, 0, 0, 0);
+      minuteOfDay = startMinute;
+    } else if (minuteOfDay >= endMinute) {
+      cursor.setDate(cursor.getDate() + 1);
+      cursor.setHours(startHour, 0, 0, 0);
+      minuteOfDay = startMinute;
+    }
+
+    const availableMinutes = endMinute - minuteOfDay;
+
+    if (remainingMinutes <= availableMinutes) {
+      cursor.setMinutes(cursor.getMinutes() + remainingMinutes);
+      remainingMinutes = 0;
+    } else {
+      remainingMinutes -= availableMinutes;
+      cursor.setDate(cursor.getDate() + 1);
+      cursor.setHours(startHour, 0, 0, 0);
+    }
+  }
+
+  return cursor;
+}
+
 function frontEstimatedDoneFromRows(rows, svcFn) {
-  const now = Date.now();
+  const now = new Date();
   const entries = rows.map(r => {
     const service = svcFn(r.service);
     const hours = frontServiceDurationHours(service);
-    const target = new Date(now + hours * 3600 * 1000);
+    const target = frontCalculateEstimatedDone(now, hours);
     return {
       name: service.name,
       hours,
@@ -318,7 +387,7 @@ function frontCashier() {
             <div class="field"><label>Metode pembayaran</label><select name="payment"><option value="Tunai">Lunas · Tunai</option><option value="QRIS">Lunas · QRIS</option><option value="Transfer">Lunas · Transfer</option><option value="Belum bayar">Belum dibayar</option></select></div>
             <div class="field cashier-note"><label>Catatan pesanan <span class="muted">opsional</span></label><input name="note" placeholder="Contoh: pisahkan pakaian putih"></div>
           </section>
-          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp14.000</strong></div><div class="order-eta-row"><span class="tiny muted">Rencana selesai</span><strong id="estimatedDone">-</strong></div><span class="order-total-hint">Subtotal dan rencana selesai dihitung otomatis sesuai paket layanan.</span></div>
+          <div class="order-total"><div class="order-total-row"><span class="order-total-label">Total pembayaran</span><strong class="order-total-value" id="calc">Rp14.000</strong></div><div class="order-eta-row"><span class="tiny muted">Rencana selesai</span><strong id="estimatedDone">-</strong></div><span class="order-total-hint">Subtotal dan rencana selesai dihitung otomatis sesuai paket layanan dan jam operasional (${esc(frontFormatWorkHoursLabel())}).</span></div>
           <div class="form-actions order-actions"><button type="submit" class="btn primary cashier-submit" id="orderSubmitBtn">Simpan pesanan & buat nota</button><button type="reset" class="btn danger cashier-reset" id="clearOrder">Kosongkan form</button></div>
         </form>
       </article>

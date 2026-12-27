@@ -24,6 +24,10 @@ class PesananController extends Controller
 
     private const MIN_KG = 2.0;
 
+    private const WORK_START_HOUR = 7;
+
+    private const WORK_END_HOUR = 20;
+
     public function data(Request $request): JsonResponse
     {
         $categories = KategoriPesanan::query()
@@ -70,6 +74,10 @@ class PesananController extends Controller
             'customers' => $customers,
             'orders' => $orders,
             'employeeId' => $loggedIn ? (int) $loggedIn->id_pegawai : null,
+            'workHours' => [
+                'start' => self::WORK_START_HOUR,
+                'end' => self::WORK_END_HOUR,
+            ],
         ]);
     }
 
@@ -537,12 +545,17 @@ class PesananController extends Controller
             ? $order->tanggal_masuk
             : ($order->tanggal_masuk ? Carbon::parse($order->tanggal_masuk) : Carbon::now());
 
-        $items = array_map(function (array $item) use ($enteredAt): array {
+        $latestItemEstimatedAt = null;
+
+        $items = array_map(function (array $item) use ($enteredAt, &$latestItemEstimatedAt): array {
             $itemHours = $this->resolveCategoryHours(
                 (string) ($item['service'] ?? ''),
                 (string) ($item['unit'] ?? ''),
             );
-            $itemEstimatedAt = $enteredAt->copy()->addHours($itemHours);
+            $itemEstimatedAt = self::calculateEstimatedDone($enteredAt, $itemHours);
+            if ($latestItemEstimatedAt === null || $itemEstimatedAt->greaterThan($latestItemEstimatedAt)) {
+                $latestItemEstimatedAt = $itemEstimatedAt->copy();
+            }
 
             return [
                 ...$item,
@@ -555,7 +568,7 @@ class PesananController extends Controller
         }, $items);
 
         $estimatedHours = $this->resolveEstimatedHours($items);
-        $estimatedAt = $enteredAt->copy()->addHours($estimatedHours);
+        $estimatedAt = $latestItemEstimatedAt ?? self::calculateEstimatedDone($enteredAt, $estimatedHours);
         $distinctHours = array_values(array_unique(array_map(
             fn (array $item): int => (int) ($item['estimatedHours'] ?? 48),
             $items,
@@ -588,6 +601,53 @@ class PesananController extends Controller
             'pickedUpISO' => $order->tanggal_diambil?->toDateString()
                 ?? (isset($meta['pickedUpISO']) ? (string) $meta['pickedUpISO'] : null),
         ];
+    }
+
+    public static function calculateEstimatedDone(Carbon $enteredAt, int $hours): Carbon
+    {
+        $startMinute = self::WORK_START_HOUR * 60;
+        $endMinute = self::WORK_END_HOUR * 60;
+
+        $cursor = $enteredAt->copy()->setSecond(0);
+        $minuteOfDay = ($cursor->hour * 60) + $cursor->minute;
+
+        if ($minuteOfDay < $startMinute) {
+            $cursor->setTime(self::WORK_START_HOUR, 0, 0);
+        } elseif ($minuteOfDay > $endMinute) {
+            $cursor->addDay()->setTime(self::WORK_START_HOUR, 0, 0);
+        }
+
+        $safeHours = max(0, $hours);
+        $days = intdiv($safeHours, 24);
+        $remainingMinutes = ($safeHours % 24) * 60;
+
+        if ($days > 0) {
+            $cursor->addDays($days);
+        }
+
+        while ($remainingMinutes > 0) {
+            $minuteOfDay = ($cursor->hour * 60) + $cursor->minute;
+
+            if ($minuteOfDay < $startMinute) {
+                $cursor->setTime(self::WORK_START_HOUR, 0, 0);
+                $minuteOfDay = $startMinute;
+            } elseif ($minuteOfDay >= $endMinute) {
+                $cursor->addDay()->setTime(self::WORK_START_HOUR, 0, 0);
+                $minuteOfDay = $startMinute;
+            }
+
+            $availableMinutes = $endMinute - $minuteOfDay;
+
+            if ($remainingMinutes <= $availableMinutes) {
+                $cursor->addMinutes($remainingMinutes);
+                $remainingMinutes = 0;
+            } else {
+                $remainingMinutes -= $availableMinutes;
+                $cursor->addDay()->setTime(self::WORK_START_HOUR, 0, 0);
+            }
+        }
+
+        return $cursor;
     }
 
     /**
